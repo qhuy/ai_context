@@ -9,6 +9,15 @@
   des hooks, le journal ou le registre de la barrière, une ligne est ajoutée au journal de la barrière. Rien n'est refusé ni
   affiché. Ce n'est pas une protection de sécurité : voir ce qui n'est pas vu dans [MIGRATION.md](MIGRATION.md).
 
+### Corrigé
+
+- **Contrôles de livraison beaucoup plus courts sur un grand maillage** (`core/hooks-sans-sous-processus`) : `check-features`,
+  `check-feature-docs`, les pages d'index, `check-links` et l'index sans `yq` lancent moins de programmes et se découpent en parts
+  lancées ensemble. Sur 752 fiches (macOS) : 50 s → 4 s pour les fiches, 639 s → 55 s pour les liens et copies. Le gain sous Windows
+  n'est pas encore mesuré. `AI_CONTEXT_JOBS` règle le nombre de parts (8 au plus par défaut).
+- **`check-features` ne s'arrête plus sans message** à la première fiche sans `scope:` ou `id:` (`core/feature-mesh`) : elle est signalée et
+  les suivantes sont contrôlées.
+
 ## [3.1.0] — 2026-12-28
 
 > **MINOR.** L'agent lit moins de texte avant d'agir et essaie ses changements pour de vrai. Aucun contrôle bloquant n'est retiré, aucun

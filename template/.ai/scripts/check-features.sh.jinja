@@ -62,7 +62,16 @@ check_progressive_indexes() {
 fm_list() {
   local file="$1"
   local key="$2"
-  awk -v k="^${key}:" '
+  awk -v k="^${key}:" -v sq="'" '
+    function emit(v,   n, c) {
+      sub(/^[[:space:]]*-[[:space:]]*/, "", v)
+      sub(/[[:space:]]+$/, "", v)
+      for (c = 1; c <= 2; c++) {
+        n = length(v)
+        if (n >= 2 && substr(v, 1, 1) == (c == 1 ? "\"" : sq) && substr(v, n, 1) == (c == 1 ? "\"" : sq)) v = substr(v, 2, n - 2)
+      }
+      if (v != "" && v != "[]") print v
+    }
     /^---$/ { fence++; next }
     fence != 1 { next }
     $0 ~ k {
@@ -74,7 +83,7 @@ fm_list() {
         n=split(line, arr, ",")
         for (i=1; i<=n; i++) {
           gsub(/^[[:space:]]+|[[:space:]]+$/, "", arr[i])
-          if (arr[i] != "") print "- " arr[i]
+          if (arr[i] != "") emit("- " arr[i])
         }
         flag=0
         next
@@ -82,11 +91,26 @@ fm_list() {
       flag=1
       next
     }
-    flag && /^[[:space:]]*-/ { print; next }
+    flag && /^[[:space:]]*-/ { emit($0); next }
     flag && /^[^[:space:]]/ { flag=0 }
-  ' "$file" \
-    | sed -E 's/^[[:space:]]*-[[:space:]]*//; s/[[:space:]]+$//; s/^"(.*)"$/\1/; s/^'"'"'(.*)'"'"'$/\1/' \
-    | grep -vE '^$|^\[\]$' || true
+  ' "$file" || true
+}
+
+# fm_has <clé> : vrai si une ligne du frontmatter lu ($fm) commence par « clé: ».
+fm_has() { [[ $'\n'"$fm" == *$'\n'"$1:"* ]]; }
+
+# fm_compact_to <var> <clé> [first] : valeur d'une clé de premier niveau de $fm, sans guillemets
+# ni blancs ; clé répétée : valeurs accolées, ou la première seule avec `first`. En bash pur :
+# ces lectures lançaient une vingtaine de programmes par fiche.
+fm_compact_to() {
+  local _fc_line _fc_out=""
+  while IFS= read -r _fc_line; do
+    [[ "$_fc_line" == "$2:"* ]] || continue
+    _fc_line="${_fc_line#"$2:"}"
+    _fc_out+="${_fc_line//[\"\'[:space:]]/}"
+    [[ "${3:-}" != "first" ]] || break
+  done <<<"$fm"
+  printf -v "$1" '%s' "$_fc_out"
 }
 
 # Clés requises dérivées du schéma (.required) via read_schema_enum (lecture jq
@@ -125,13 +149,16 @@ while IFS= read -r -d '' wl; do
   [[ -f "${wl%.worklog.md}.md" ]] || warn "$wl : journal sans fiche (fiche .md absente)"
 done < <(find "$FEATURES_DIR" -mindepth 2 -maxdepth 2 -type f -name '*.worklog.md' -print0 2>/dev/null)
 
-for f in "${files[@]}"; do
+# Contrôle d'une fiche. Joué par parts dans des sous-shells (_aic_parallel_lines) : seuls les
+# messages et le code de la part reviennent, jamais une variable.
+check_feature_file() {
+  local f="$1"
   file_fail=0
 
   fm=$(awk '/^---$/{c++;next} c==1' "$f")
   if [[ -z "$fm" ]]; then
     ko "$f : frontmatter manquant"
-    continue
+    return 0
   fi
 
   # YAML strict (parité build-feature-index.sh) : une fiche dont le frontmatter
@@ -140,9 +167,9 @@ for f in "${files[@]}"; do
   # de couvrir ses fichiers, sans bruit. Le gate doit BLOQUER ici. Conditionné à
   # yq v4 (même condition que le drop côté builder ; le fallback awk ne valide pas).
   if yq_v4; then
-    if ! printf '%s' "$fm" | yq -e -o=json '.' >/dev/null 2>&1; then
+    if ! fm_json=$(printf '%s' "$fm" | yq -e -o=json -I=0 '.' 2>/dev/null); then
       ko "$f : frontmatter YAML invalide (illisible par yq) — la fiche serait exclue de l'index"
-      continue
+      return 0
     fi
   fi
 
@@ -150,12 +177,11 @@ for f in "${files[@]}"; do
   # de recherche doit pouvoir itérer sans qu'une seule fiche neutralise tout le
   # rappel. Un tableau vide reste valide mais produit un nudge : le template le
   # pose volontairement pour forcer la décision « renseigner ou retirer ».
-  if grep -qE '^keywords:' <<<"$fm"; then
+  if fm_has keywords; then
     keywords_state="valid"
     if yq_v4 && command -v jq >/dev/null 2>&1; then
       keywords_state=$(
-        printf '%s' "$fm" | yq -o=json -I=0 '.' 2>/dev/null \
-          | jq -r '
+        jq -r '
               if (has("keywords") | not)
                  or ((.keywords | type) != "array")
                  or (all(.keywords[]; if type == "string" then length > 0 else false end) | not)
@@ -163,7 +189,7 @@ for f in "${files[@]}"; do
               elif (.keywords | length) == 0 then "empty"
               else "valid"
               end
-            '
+            ' <<<"$fm_json"
       ) || keywords_state="invalid"
     else
       keywords_inline=$(awk '
@@ -190,13 +216,13 @@ for f in "${files[@]}"; do
 
 
   # Metadata opt-in, strict when present, including the no-yq fallback.
-  if grep -q '^capabilities:' <<<"$fm"; then
+  if fm_has capabilities; then
     capability_valid=1
     if yq_v4; then
-      printf '%s\n' "$fm" | yq -o=json '.' | jq -e '
+      jq -e '
         .capabilities | type == "array" and
         all(.[]; type == "string" and test("^[a-z0-9]+(-[a-z0-9]+)*/[a-z0-9]+(-[a-z0-9]+)*$"))
-      ' >/dev/null || capability_valid=0
+      ' <<<"$fm_json" >/dev/null || capability_valid=0
     else
       capability_inline=$(printf '%s\n' "$fm" | sed -n 's/^capabilities:[[:space:]]*//p' | sed -E 's/[[:space:]]+#.*$//; s/[[:space:]]+$//')
       capability_values=$(fm_list "$f" capabilities)
@@ -223,7 +249,7 @@ for f in "${files[@]}"; do
   fi
 
   for key in $REQUIRED_FIELDS; do
-    if ! grep -qE "^$key:" <<<"$fm"; then
+    if ! fm_has "$key"; then
       if [[ "$key" == "type" ]]; then
         ko "$f : clé frontmatter 'type' manquante (requise depuis v1.0) — backfill : bash .ai/scripts/aic.sh migrate okf-type --apply"
       else
@@ -233,8 +259,9 @@ for f in "${files[@]}"; do
     fi
   done
 
-  folder_scope=$(basename "$(dirname "$f")")
-  declared_scope=$(echo "$fm" | grep -E '^scope:' | sed -E 's/^scope:[[:space:]]*//; s/["'"'"']//g' | tr -d '[:space:]')
+  folder_scope="${f%/*}"
+  folder_scope="${folder_scope##*/}"
+  fm_compact_to declared_scope scope
   if [[ -n "$declared_scope" && "$declared_scope" != "$folder_scope" ]]; then
     ko "$f : scope '$declared_scope' ne matche pas le dossier '$folder_scope'"
     file_fail=1
@@ -243,7 +270,7 @@ for f in "${files[@]}"; do
   # id / scope : regex stricte. Sécu : ces deux champs servent à construire
   # des chemins worklog et des clés "scope/id" (auto-worklog-flush, auto-progress).
   # Un id="../foo" ou scope avec espace ouvrirait un path traversal sur le worklog.
-  declared_id=$(echo "$fm" | grep -E '^id:' | sed -E 's/^id:[[:space:]]*//; s/["'"'"']//g' | tr -d '[:space:]')
+  fm_compact_to declared_id id
   if [[ -n "$declared_id" && ! "$declared_id" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]]; then
     ko "$f : id='$declared_id' invalide (attendu : kebab-case strict ^[a-z0-9]+(-[a-z0-9]+)*$, aligné sur feature.schema.json)"
     file_fail=1
@@ -264,11 +291,10 @@ for f in "${files[@]}"; do
   # formes mal formées conservés (`"act ive"` reste `act ive`, donc hors enum).
   # L'état de la clé passe par le code retour (0 unique, 1 absente, 2 frontmatter
   # illisible/absent, 3 dupliquée) ; une clé présente mais vide est hors enum.
-  status_state=0; feature_frontmatter_key_state "$f" status || status_state=$?
-  declared_status=""
+  status_state=0
+  declared_status=$(feature_frontmatter_scalar "$f" status) || status_state=$?
   case "$status_state" in
-    0) declared_status=$(feature_frontmatter_scalar "$f" status) ;;
-    1) : ;;
+    0|1) : ;;
     2) ko "$f : frontmatter illisible, absent, non refermé ou graphie non canonique de 'status:' (indéterminable)"; file_fail=1 ;;
     3) ko "$f : clé 'status:' dupliquée dans le frontmatter (deux états concurrents, hors enum $STATUS_ENUM)"; file_fail=1 ;;
     *) ko "$f : état inattendu ($status_state) pour 'status' — traité comme bloquant"; file_fail=1 ;;
@@ -283,11 +309,10 @@ for f in "${files[@]}"; do
   # un bloc `progress:` dupliqué (état 3) et une graphie indéterminable (état 2 : `progress :`,
   # `phase` mal indentée, frontmatter non refermé) sont bloquants — le runtime les scelle, le
   # gate doit les rejeter ; une valeur présente (même vide) mais hors enum reste un warning.
-  phase_state=0; feature_frontmatter_key_state "$f" progress.phase || phase_state=$?
-  declared_phase=""
+  phase_state=0
+  declared_phase=$(feature_frontmatter_scalar "$f" progress.phase) || phase_state=$?
   case "$phase_state" in
-    0) declared_phase=$(feature_frontmatter_scalar "$f" progress.phase) ;;
-    1) : ;;
+    0|1) : ;;
     2) ko "$f : 'progress.phase' indéterminable (graphie non canonique de 'progress:'/'phase:', frontmatter illisible ou non refermé)"; file_fail=1 ;;
     3) ko "$f : clé 'progress.phase' ou bloc 'progress:' dupliqué dans le frontmatter (deux états concurrents)"; file_fail=1 ;;
     *) ko "$f : état inattendu ($phase_state) pour 'progress.phase' — traité comme bloquant"; file_fail=1 ;;
@@ -302,8 +327,8 @@ for f in "${files[@]}"; do
   # consommateur qui vient de faire `copier update`.
   # Guard `grep -q` (en condition `if`, exempté de set -e) : le champ peut être absent
   # et `set -o pipefail` ferait échouer une extraction directe — le ✗ deviendrait un abort.
-  if grep -qE '^type:' <<<"$fm"; then
-    declared_type=$(echo "$fm" | grep -E '^type:' | sed -E 's/^type:[[:space:]]*//; s/["'"'"']//g' | tr -d '[:space:]')
+  if fm_has type; then
+    fm_compact_to declared_type type
     if ! is_valid_type "$declared_type"; then
       ko "$f : type='$declared_type' hors enum ($TYPE_ENUM)"
       file_fail=1
@@ -320,10 +345,7 @@ for f in "${files[@]}"; do
   # deprecated et archived gardent leur dernière valeur sans contrôle.
   # Fenêtre de migration : l'absence d'accuracy sur une référence active ou
   # planned est seulement signalée (contrat technique sans règle : rien).
-  rule_type=""
-  if grep -qE '^type:' <<<"$fm"; then
-    rule_type=$(echo "$fm" | grep -E '^type:' | sed -n 1p | sed -E 's/^type:[[:space:]]*//; s/["'"'"']//g' | tr -d '[:space:]')
-  fi
+  fm_compact_to rule_type type first
   rule_holder=0
   [[ "$rule_type" == "reference" || "$rule_type" == "contract" ]] && rule_holder=1
   # Journal : une fiche de type feature a son .worklog.md. Signalé seulement : il naît au
@@ -335,11 +357,10 @@ for f in "${files[@]}"; do
     ko "$f : status='planned' réservé aux fiches de type reference ou contract (type='${rule_type:-?}')"
     file_fail=1
   fi
-  accuracy_state=0; feature_frontmatter_key_state "$f" accuracy || accuracy_state=$?
-  declared_accuracy=""
+  accuracy_state=0
+  declared_accuracy=$(feature_frontmatter_scalar "$f" accuracy) || accuracy_state=$?
   case "$accuracy_state" in
-    0) declared_accuracy=$(feature_frontmatter_scalar "$f" accuracy) ;;
-    1) : ;;
+    0|1) : ;;
     # Frontmatter illisible : déjà signalé par le contrôle de status.
     2) if [[ "$status_state" -ne 2 ]]; then
          ko "$f : 'accuracy' indéterminable (graphie non canonique de 'accuracy:')"; file_fail=1
@@ -404,8 +425,7 @@ for f in "${files[@]}"; do
       # Statut de la dépendance lu par la capacité aic-shell/feature-frontmatter-scalar
       # (état 0 seulement ; une fiche cible indéterminable ou dupliquée est déjà
       # signalée quand elle est elle-même contrôlée).
-      dep_state=0; feature_frontmatter_key_state "$target" status || dep_state=$?
-      dep_status=""; [[ "$dep_state" -eq 0 ]] && dep_status=$(feature_frontmatter_scalar "$target" status)
+      dep_status=$(feature_frontmatter_scalar "$target" status) || dep_status=""
       if [[ "$dep_status" == "deprecated" || "$dep_status" == "archived" ]]; then
         if [[ "$declared_status" == "active" || "$declared_status" == "planned" || "$declared_status" == "draft" || -z "$declared_status" ]]; then
           warn "$f : depends_on '$dep' est '$dep_status' (envisager de migrer)"
@@ -437,8 +457,25 @@ for f in "${files[@]}"; do
     done <<< "$tchs"
   done
 
-  [[ "$file_fail" -eq 0 ]] && ok "$f"
-done
+  [[ "$file_fail" -ne 0 ]] || ok "$f"
+}
+
+check_feature_files() {
+  local file
+  while IFS= read -r file; do
+    check_feature_file "$file"
+  done
+  return "$fail"
+}
+
+# Lus une fois ici, hérités par les parts.
+yq_v4 || true
+_aic_schema_enums_ensure
+trap _aic_parallel_stop EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+_aic_parallel_lines 8 check_feature_files < <(printf '%s\n' "${files[@]}")
+[[ "$_aic_parallel_rc" -eq 0 ]] || fail=1
 
 echo
 # Diagnostic : AI_CONTEXT_KEEP_FEATURE_INDEX=<fichier> conserve une copie de l'index

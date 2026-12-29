@@ -44,3 +44,11 @@
 ## 2026-12-27 — Windows (core/aic-shell-windows-arguments)
 
 - test adapté à Git Bash, mêmes vérifications ailleurs : `test-hooks-sans-sous-processus.sh`.
+
+## 2026-12-29 — contrôles de livraison sous Git Bash
+
+- Signalement de BOB V2 (v3.1.0, Windows) : `check-features` environ 1,4 s par fiche, `check-links --gate --copies --reviews --changed` non fini après 9 minutes, `aic.sh ship` arrêté à 20 minutes ; index cassé par des appels à des fonctions disparues.
+- L'index cassé ne vient pas du modèle : la mise à jour de BOB V2 a fusionné le correctif local de `build-feature-index.sh` au lieu de le remplacer. Le script du modèle n'appelle aucune de ces fonctions.
+- Cause des lenteurs : une boucle par fiche ou par règle, avec 46 à 112 programmes par tour. `check-feature-docs.sh` (environ 100 par fiche) et `migrate-okf-indexes.sh` (13 par fiche), non signalés, avaient le même défaut.
+- `_lib.sh` : `_aic_jobs_to`, `_aic_parallel_lines`, `_aic_parallel_stop`. `knowledge.sh` : `copies_corpus`, `copies_prefilter`, `reference_review_json`. `check-feature-docs.sh` : `feature_doc_facts`. `migrate-okf-indexes.sh` : `read_feature_header`.
+- Mesures et preuves : section Validation de la fiche. `aic.sh ship` entier : 77 s sur la copie de BOB V2. 46 tests du périmètre verts ; suite complète non jouée. Rien n'est mesuré sous Windows.
