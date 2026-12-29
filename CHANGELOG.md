@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [3.2.1] — 2026-12-29
+
+> **PATCH.** Les relectures de niveau bas et moyen sont de nouveau faites par Codex : les deux modèles demandés par défaut sont
+> refusés avec un compte ChatGPT. Aucun réglage à changer, sauf dans un projet qui fixe lui-même ses modèles de relecture.
+
 ### Corrigé
 
 - **Relectures de niveau bas et moyen de nouveau croisées** (`workflow/aic-dev-skill`) : Codex refuse, avec un compte ChatGPT, les

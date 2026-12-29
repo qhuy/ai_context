@@ -685,3 +685,12 @@ DONE — scripts, hooks, miroirs, textes et tests alignés le 2026-12-20.
 - 2026-12-28 : `tests/smoke-test.sh` attendait encore `knowledge` parmi les routes obsolètes ; il vérifie maintenant `frame-bootstrap` en obsolète et `knowledge` en route maintenue.
 
 - 2026-12-29 : version 3.2.0 préparée (PROJECT_STATE, MIGRATION) ; aucun changement de surface.
+
+- 2026-12-29 : version 3.2.1 préparée (PROJECT_STATE) ; aucun changement de surface.
+  Relecture croisée de cette préparation par Codex, avec le modèle par défaut du niveau bas (`gpt-5.6-luna`, aucun modèle
+  imposé) : `workflow/aic-release/review/2026-12-29-4c2f8a09.md`, `go avec réserves`. Sa réserve : `PROJECT_STATE.md` annonce la
+  3.2.1 avant que l'étiquette existe. C'est l'ordre voulu par `RELEASE.md` § 4 et § 6, et `check-release-coherence.sh` refuse
+  l'inverse ; l'écart se referme en posant l'étiquette juste après la fusion.
+  Essais avant envoi (`RELEASE.md` § 2 et § 3) : les neuf rendus du gabarit réussissent, chacun avec les deux nouveaux noms ;
+  la mise à jour d'une copie jetable d'un projet en 3.2.0 change trois fichiers (`_lib.sh`, `dev.md`, réponses Copier), sans
+  rejet ni conflit. Suite complète : laissée aux contrôles GitHub de la demande.
