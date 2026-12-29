@@ -5,7 +5,8 @@
 ## [3.2.0] — 2026-12-29
 
 > **MINOR.** Les contrôles de livraison d'un grand projet vont environ dix fois plus vite (mesuré sous macOS, pas encore sous Windows).
-> Quatre gestes qui contournent les contrôles sont notés au journal, sans rien refuser. Aucun réglage n'est à changer.
+> Le rappel des fiches répond plus tôt. Quatre gestes qui contournent les contrôles sont notés au journal, sans rien refuser. Aucun
+> réglage n'est à changer.
 
 ### Ajouté
 
@@ -16,6 +17,9 @@
 
 ### Corrigé
 
+- **Rappel des fiches avant une modification** (`core/hooks-sans-sous-processus`) : la réponse part avant l'écriture du journal de
+  pertinence, qui lançait près de la moitié des programmes. Le rappel est plus rapide et son texte ne change pas. Si le rappel
+  est interrompu, une ligne du journal peut manquer. **Gain non mesuré sous Windows.**
 - **Contrôles de livraison beaucoup plus courts sur un grand maillage** (`core/hooks-sans-sous-processus`) : `check-features`,
   `check-feature-docs`, les pages d'index, `check-links` et l'index sans `yq` lancent moins de programmes et se découpent en parts
   lancées ensemble. Sur 752 fiches (macOS) : 50 s → 4 s pour les fiches, 639 s → 55 s pour les liens et copies. Le gain sous Windows
