@@ -396,3 +396,4 @@ du dernier agent produit `fallback`, jamais `go`.
 - 2026-12-22 (lot 1 du cadrage « preuve de relecture non retouchable », porté par `core/aic-shell-review-evidence-deposit`) :
   après une preuve de delta écrite, `adverse-review.sh` ajoute une ligne au registre des relectures, hors du dépôt ; la
   ligne `ADVERSE_REVIEW:`, le verdict et les codes de retour sont inchangés.
+- 2026-12-29 (traversée par `workflow/aic-dev-skill`, noms de modèle par défaut) : mesure sur un poste dont le modèle par défaut de Codex est lui-même refusé — la relance « au défaut de la CLI » échoue aussi, et la relecture n'est plus croisée (`reviewer=claude crossed=no`, `model_note` et `review_note` dans l'en-tête, code 0). La relance ne garde donc la relecture croisée que si ce défaut est accepté par le compte. Script inchangé ; seuls les noms par défaut de `debate.review_trivial` et `debate.review_standard` changent.

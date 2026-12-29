@@ -23,12 +23,13 @@ debate:
   codex_args: '-m gpt-6-astra'
   # Candidats qualifiés par niveau (agent|modèle|effort), obligatoires depuis le
   # refus des anciennes clés seules. Modèles codex acceptés par le compte
-  # (ni gpt-5.4-mini ni gpt-6.1-sol) ; alias claude de la CLI.
+  # le 2026-12-29 : gpt-6-astra et gpt-5.6-luna (refusés : gpt-5.4-mini, gpt-5.5,
+  # gpt-5.6-sol, gpt-6.1-sol) ; alias claude de la CLI.
   review_trivial:
-    - codex|gpt-5.5|low
+    - codex|gpt-5.6-luna|low
     - claude|sonnet|low
   review_standard:
-    - codex|gpt-5.6-sol|medium
+    - codex|gpt-6-astra|medium
     - claude|sonnet|medium
   review_risky:
     - claude|opus|high
