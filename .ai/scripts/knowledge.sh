@@ -88,6 +88,10 @@ die() {
 # copies_remaining_json, vide sinon). Toujours remis à vide ici : une variable
 # d'environnement ne change jamais une sortie.
 COPIES_CACHE=""
+# Champs d'une fiche que run_copies lit (exclusions, liens, sortie).
+COPIES_INDEX_JQ='{features: [.features[] | {path, scope, id, type, status, title, external_refs}]}'
+# Relectures déjà faites pendant un check-links (dossier posé par run_check_links).
+REVIEW_CACHE=""
 
 default_hub_root() {
   if [[ -n "${AI_CONTEXT_KNOWLEDGE_HUB:-}" ]]; then
@@ -586,11 +590,14 @@ run_impacts() {
 # (fiches, voisins, hub) sont construits une fois pour toutes les références.
 # $1 : hub résolu ; $2 : index du hub ; $3 : index des fiches.
 copies_remaining_json() {
-  local hub="$1" index="$2" features="$3" own refs name nroot idx uri file cache rc
+  local hub="$1" index="$2" features="$3" own refs name nroot idx cache
   own="$(neighbor_map_json "$project_root" own)" || return 1
   cache="$(mktemp -d "${TMPDIR:-/tmp}/aic-knowledge-copies-cache.XXXXXX")" || return 1
-  { printf '%s\n' "$features" > "$cache/features.json" \
+  # Champs lus par run_copies seulement : chaque référence relit cet index, et l'index complet
+  # (2 Mo pour 750 fiches) coûtait l'essentiel de sa durée.
+  { jq -c "$COPIES_INDEX_JQ" <<<"$features" > "$cache/features.json" \
       && printf '%s\n' "$own" > "$cache/own.json" \
+      && jq -r '.features[].path' "$cache/features.json" | copies_corpus "$cache/corpus" \
       && load_index_json "$hub" > "$cache/hub.json"; } || { rm -rf "$cache"; return 1; }
   local COPIES_CACHE="$cache"
   refs="$(jq -r '.features[] | select((.type == "reference" or .type == "contract")
@@ -600,7 +607,7 @@ copies_remaining_json() {
     [[ -n "$name" ]] || continue
     [[ -d "$nroot" ]] && idx="$(neighbor_feature_index "$nroot")" \
       && jq -e '.features | type == "array"' >/dev/null 2>&1 <<<"$idx" || continue
-    printf '%s\n' "$idx" > "$cache/neighbor-$name.json"
+    jq -c "$COPIES_INDEX_JQ" <<<"$idx" > "$cache/neighbor-$name.json" || { rm -rf "$cache"; return 1; }
     refs+=$'\n'"$(jq -r --arg n "$name" --arg r "$nroot" '.features[] | select((.type == "reference" or .type == "contract")
         and .status != "deprecated" and .status != "archived")
       | ["feature://" + $n + "/" + .scope + "/" + .id, $r + "/" + .path] | @tsv' <<<"$idx")"
@@ -608,6 +615,15 @@ copies_remaining_json() {
   refs+=$'\n'"$(jq -r --arg h "$hub" '.knowledge[] | select(.type == "business_rule" and .canonical_ref == ""
       and .status != "deprecated" and .status != "retracted")
     | [.uri, $h + "/" + .path] | @tsv' <<<"$index")"
+  _aic_parallel_lines 2 copies_remaining_lines <<<"$refs"
+  rm -rf "$cache"
+  return "$_aic_parallel_rc"
+}
+
+# Une part des références (URI et chemin, une par ligne) ; variables de copies_remaining_json.
+copies_remaining_lines() {
+  local uri file rc work
+  work="$(mktemp -d "$cache/part.XXXXXX")" || return 1
   while IFS=$'\t' read -r uri file; do
     [[ -n "$uri" ]] || continue
     [[ "$file" == /* || "$file" == [A-Za-z]:/* ]] || file="$project_root/$file"
@@ -615,18 +631,33 @@ copies_remaining_json() {
     rc=0
     # Même code que `copies <référence>`, dans un sous-shell : son arrêt ne
     # concerne que cette référence.
-    ( run_copies "$uri" --hub "$hub" --json ) > "$cache/out" 2> "$cache/err" || rc=$?
+    ( run_copies "$uri" --hub "$hub" --json ) > "$work/out" 2> "$work/err" || rc=$?
     if [[ "$rc" -eq 0 ]]; then
       jq -c '.reference as $r | .candidates[] | {feature: (.scope + "/" + .id), path, uri: $r.uri,
         relation: "copy", problem: "unlinked_copy", repo: $r.repo, canonical_ref: null,
-        passages: [.passages[] | {line, end_line}]}' "$cache/out"
+        passages: [.passages[] | {line, end_line}]}' "$work/out"
     else
-      jq -nc --arg u "$uri" --arg d "$(sed -n '1s/^knowledge: //p' "$cache/err")" '{feature: null, path: null, uri: $u,
+      jq -nc --arg u "$uri" --arg d "$(sed -n '1s/^knowledge: //p' "$work/err")" '{feature: null, path: null, uri: $u,
         relation: "copy", problem: "copies_unavailable", repo: null, canonical_ref: null,
         detail: (if $d == "" then "inventaire impossible" else $d end)}'
     fi
-  done <<<"$refs"
-  rm -rf "$cache"
+  done
+  return 0
+}
+
+# reference_review_json <chemin relatif> : relecture d'une fiche du dépôt courant. Pendant un
+# check-links (REVIEW_CACHE), une fiche lue pour ses incohérences ouvertes n'est pas relue pour
+# --reviews. Un échec n'est jamais gardé.
+reference_review_json() {
+  local kept="" review
+  [[ -z "$REVIEW_CACHE" ]] || kept="$REVIEW_CACHE/${1//\//__}"
+  if [[ -n "$kept" && -s "$kept" ]]; then
+    printf '%s\n' "$(<"$kept")"
+    return 0
+  fi
+  review="$(knowledge_reference_review_json "$project_root/$1")" || return 1
+  [[ -z "$kept" ]] || printf '%s\n' "$review" > "$kept" || return 1
+  printf '%s\n' "$review"
 }
 
 # Une ligne JSON par incohérence ouverte (section « Incohérences ouvertes »
@@ -634,14 +665,23 @@ copies_remaining_json() {
 # de l'index, obsolète ou archivée. Les liens vers un autre dépôt ne sont pas
 # vérifiés ici.
 stale_divergences_json() {
-  local features="$1" ref_uri ref_path review reader=1
+  local features="$1" reader=1
   declare -F knowledge_reference_review_json >/dev/null || reader=0
+  _aic_parallel_lines 4 stale_divergence_lines < <(jq -r '.features[] | select((.type == "reference" or .type == "contract")
+      and .status != "deprecated" and .status != "archived")
+    | ["feature://" + .scope + "/" + .id, .path] | @tsv' <<<"$features")
+  return "$_aic_parallel_rc"
+}
+
+# Une part des fiches ; variables de stale_divergences_json.
+stale_divergence_lines() {
+  local ref_uri ref_path review
   while IFS=$'\t' read -r ref_uri ref_path; do
     [[ -n "$ref_uri" ]] || continue
     # Lecteur absent ou fiche illisible : jamais un silence, la fiche est
     # signalée `divergences_unavailable` (incohérences non contrôlées).
     if [[ "$reader" -eq 0 ]] \
-        || ! review="$(knowledge_reference_review_json "$project_root/$ref_path")" \
+        || ! review="$(reference_review_json "$ref_path")" \
         || ! jq -e 'type == "object"' >/dev/null 2>&1 <<<"$review"; then
       jq -nc --arg ref "$ref_uri" --arg path "$ref_path" --arg d "$([[ "$reader" -eq 0 ]] && echo "lecteur de relecture absent (.ai/scripts/_knowledge-review.sh)" || echo "lecture de la fiche impossible")" '
         {feature: ($ref | ltrimstr("feature://")), path: $path, uri: $ref,
@@ -649,6 +689,9 @@ stale_divergences_json() {
          canonical_ref: null, detail: $d}'
       continue
     fi
+    # Aucune incohérence ouverte : rien à chercher dans l'index (JSON compact, où un texte
+    # ne peut pas contenir cette suite sans guillemets échappés).
+    [[ "$review" != *'"issues":[]'* ]] || continue
     jq -c --arg ref "$ref_uri" --arg path "$ref_path" --argjson r "$review" "$KNOWLEDGE_FEATURE_URI_JQ"'
       (.features | map({("feature://" + .scope + "/" + .id): .status}) | add // {}) as $st
       | $r.issues[] as $i | $i.uris[] as $u
@@ -658,9 +701,8 @@ stale_divergences_json() {
       | {feature: ($ref | ltrimstr("feature://")), path: $path, uri: $u,
          relation: "divergence", problem: "stale_divergence", repo: null,
          canonical_ref: null, issue: $i.id, target_status: $s}' <<<"$features"
-  done < <(jq -r '.features[] | select((.type == "reference" or .type == "contract")
-      and .status != "deprecated" and .status != "archived")
-    | ["feature://" + .scope + "/" + .id, .path] | @tsv' <<<"$features")
+  done
+  return 0
 }
 
 # État de relecture des règles publiées du dépôt courant
@@ -806,8 +848,9 @@ review_problem_detail() {
   esac
 }
 
-review_problems_json() {
-  local features="$1" ref_uri ref_path ref_type ref_status ref_accuracy open_proposes review detail inf
+# Une part des références (une ligne TSV chacune, dressée par review_problems_json).
+review_problem_lines() {
+  local ref_uri ref_path ref_type ref_status ref_accuracy open_proposes review detail inf
   while IFS=$'\t' read -r ref_uri ref_path ref_type ref_status ref_accuracy open_proposes; do
     [[ -n "$ref_uri" ]] || continue
     [[ "$ref_accuracy" == "-" ]] && ref_accuracy=""
@@ -817,7 +860,7 @@ review_problems_json() {
     detail=""
     inf=0
     in_changed_set "$ref_path" || inf=1
-    if ! review="$(knowledge_reference_review_json "$project_root/$ref_path")" \
+    if ! review="$(reference_review_json "$ref_path")" \
         || ! jq -e 'type == "object"' >/dev/null 2>&1 <<<"$review"; then
       jq -nc --arg ref "$ref_uri" --arg path "$ref_path" '
         {feature: ($ref | ltrimstr("feature://")), path: $path, uri: $ref,
@@ -872,7 +915,13 @@ review_problems_json() {
       || review_problem_line "$ref_uri" "$ref_path" banner_missing ""
     jq -e '.issues_section' >/dev/null <<<"$review" \
       || review_problem_line "$ref_uri" "$ref_path" issues_section_missing ""
-  done < <(jq -r "$FEATURE_LINKS_JQ"'
+  done
+  return 0
+}
+
+review_problems_json() {
+  local features="$1"
+  _aic_parallel_lines 4 review_problem_lines < <(jq -r "$FEATURE_LINKS_JQ"'
     # Propositions ouvertes par référence : fiches non closes qui portent
     # knowledge_proposes vers elle.
     ([.features[] | select(.status != "done" and .status != "deprecated" and .status != "archived")
@@ -883,6 +932,7 @@ review_problems_json() {
     | [$u, .path, .type, .status,
        (if (.accuracy // "") == "" then "-" else (.accuracy | tostring) end),
        ([$proposed[] | select(. == $u)] | length | tostring)] | @tsv' <<<"$features")
+  return "$_aic_parallel_rc"
 }
 
 # ─── Déclaration des règles métier d'une fiche de fonction ───
@@ -1500,10 +1550,11 @@ run_check_links() {
   # Incohérences ouvertes d'une référence du dépôt courant qui citent une fiche
   # locale absente ou close (workflow/knowledge-reference-extraction, lot 3) :
   # la divergence inscrite ne correspond plus à rien et doit être relue.
+  REVIEW_CACHE="$(mktemp -d "${TMPDIR:-/tmp}/aic-knowledge-reviews.XXXXXX")" || die "dossier temporaire impossible à créer"
   issues="$( { printf '%s\n' "$issues"; stale_divergences_json "$features" | jq -s '.'; } | jq -s '.[0] + .[1]')"
   if [[ "$copies" -eq 1 ]]; then
     copy_issues="$(copies_remaining_json "$hub" "$index" "$features" | jq -s 'sort_by(.uri, (.feature // ""))')" \
-      || die "contrôle des copies restantes impossible"
+      || { rm -rf "$REVIEW_CACHE"; die "contrôle des copies restantes impossible"; }
     issues="$( { printf '%s\n' "$issues"; printf '%s\n' "$copy_issues"; } | jq -s '.[0] + .[1]')"
   fi
   copy_count="$(jq 'length' <<<"$copy_issues")"
@@ -1515,6 +1566,8 @@ run_check_links() {
     issues="$( { printf '%s\n' "$issues"; printf '%s\n' "$review_issues"; } | jq -s '.[0] + .[1]')"
   fi
   [[ -z "$changed_file" ]] || rm -f "$changed_file"
+  rm -rf "$REVIEW_CACHE"
+  REVIEW_CACHE=""
   # Famille --reviews : problèmes de relecture et applies_unverified (cycle de
   # la règle) ; seuls ceux sans `informative` bloquent.
   review_total="$(jq '[.[] | select(.relation == "review" or .problem == "applies_unverified")] | length' <<<"$issues")"
@@ -2009,7 +2062,10 @@ run_freshness() {
 COPY_ACCENTED_RE="$(printf '\303[\200-\226\230-\266\270-\277]')"
 COPY_LIGATURE_RE="$(printf '\305[\222\223\270]')"
 copy_signatures() {
-  local file="$1" key="$2" raw kind value rest norm chars seen="" n=0 shown
+  local file="$1" key="$2" raw kind value rest norm chars seen="" n=0 shown other
+  # Texte ASCII admis, de 3 à 80 caractères : jugé ici, sans lancer la dizaine de programmes
+  # du contrôle complet, réservé aux lettres accentuées et aux refus.
+  local LC_ALL=C plain="^[A-Za-z0-9][A-Za-z0-9 '.,%/()+_-]{2,79}\$"
   local -a copy_seen_values=()
   raw="$(LC_ALL=C awk -v key="$key" '
     { sub(/\r$/, "") }
@@ -2042,24 +2098,27 @@ copy_signatures() {
       E) echo "knowledge: $shown : $value" >&2; return 1 ;;
       K) seen="key" ;;
       V)
-        # Longueur en caractères : octets hors octets de continuation UTF-8.
-        chars="$(printf '%s' "$value" | LC_ALL=C tr -d '\200-\277' | LC_ALL=C wc -c | tr -d ' ')"
-        if [[ "$chars" -lt 3 || "$chars" -gt 80 ]]; then
-          echo "knowledge: $shown : signature « $value » : de 3 à 80 caractères attendus" >&2
-          return 1
+        if ! [[ "$value" =~ $plain ]]; then
+          # Longueur en caractères : octets hors octets de continuation UTF-8.
+          chars="$(printf '%s' "$value" | LC_ALL=C tr -d '\200-\277' | LC_ALL=C wc -c | tr -d ' ')"
+          if [[ "$chars" -lt 3 || "$chars" -gt 80 ]]; then
+            echo "knowledge: $shown : signature « $value » : de 3 à 80 caractères attendus" >&2
+            return 1
+          fi
+          # Lettres accentuées latines ramenées à « a » (octets UTF-8), puis
+          # seuls restent admis lettres sans accent, chiffres et la ponctuation listée.
+          norm="$(printf '%s' "$value" | LC_ALL=C sed -e "s/$COPY_ACCENTED_RE/a/g" -e "s/$COPY_LIGATURE_RE/a/g")"
+          rest="$(printf '%s' "$norm" | LC_ALL=C tr -d "A-Za-z0-9 '.,%/()+_-")"
+          if [[ -n "$rest" ]] || [[ -n "$(printf '%s' "$norm" | LC_ALL=C cut -c1 | LC_ALL=C tr -d 'A-Za-z0-9')" ]]; then
+            echo "knowledge: $shown : signature « $value » : caractère hors liste blanche (lettres latines, accents compris, chiffres, espace et ' . , % / ( ) + _ - ; commence par une lettre ou un chiffre)" >&2
+            return 1
+          fi
         fi
-        # Lettres accentuées latines ramenées à « a » (octets UTF-8), puis
-        # seuls restent admis lettres sans accent, chiffres et la ponctuation listée.
-        norm="$(printf '%s' "$value" | LC_ALL=C sed -e "s/$COPY_ACCENTED_RE/a/g" -e "s/$COPY_LIGATURE_RE/a/g")"
-        rest="$(printf '%s' "$norm" | LC_ALL=C tr -d "A-Za-z0-9 '.,%/()+_-")"
-        if [[ -n "$rest" ]] || [[ -n "$(printf '%s' "$norm" | LC_ALL=C cut -c1 | LC_ALL=C tr -d 'A-Za-z0-9')" ]]; then
-          echo "knowledge: $shown : signature « $value » : caractère hors liste blanche (lettres latines, accents compris, chiffres, espace et ' . , % / ( ) + _ - ; commence par une lettre ou un chiffre)" >&2
-          return 1
-        fi
-        if printf '%s\n' "${copy_seen_values[@]+"${copy_seen_values[@]}"}" | grep -xF -- "$value" >/dev/null; then
+        for other in ${copy_seen_values[@]+"${copy_seen_values[@]}"}; do
+          [[ "$other" == "$value" ]] || continue
           echo "knowledge: $shown : signature « $value » en double dans $key" >&2
           return 1
-        fi
+        done
         copy_seen_values+=("$value")
         n=$((n + 1))
         printf '%s\n' "$value"
@@ -2329,6 +2388,35 @@ copies_hub_verification() {
     | {verified: (($pb | length) == 0), problems: $pb}' <<<"$1"
 }
 
+# copies_corpus <fichier> : texte des fiches (chemins sur l'entrée standard), une ligne par
+# fiche : chemin, tabulation, contenu en minuscules ASCII, retours à la ligne en espaces.
+copies_corpus() {
+  ( cd "$project_root" && tr '\n' '\0' | LC_ALL=C xargs -0 awk '
+      FNR == 1 { if (started) printf "\n"; started = 1; printf "%s\t", FILENAME }
+      { printf "%s ", tolower($0) }
+      END { if (started) printf "\n" }' ) > "$1"
+}
+
+# Préfiltre de run_copies ($terms, $tmpd/paths -> $tmpd/paths.hit) : un passage ne change du
+# texte que les blancs et la casse ASCII, donc une fiche ne porte un terme que si son texte brut
+# contient, à la casse ASCII près, le plus long morceau sans blanc de ce terme. Seules ces fiches
+# sont lues passage par passage : la sortie est identique, et le coût par référence ne dépend plus
+# de la taille du corpus quand les termes sont spécifiques. Pendant un check-links --copies, le
+# texte des fiches est déjà réuni (copies_corpus) : un fichier à lire par référence au lieu de
+# toutes les fiches. Une fiche dont seul le chemin porte le morceau est lue pour rien, sans effet.
+# Une erreur de lecture (code 2 de grep) arrête.
+copies_prefilter() {
+  local rc=0
+  printf '%s\n' "$terms" | LC_ALL=C awk 'NF { best = ""; for (i = 1; i <= NF; i++) if (length($i) > length(best)) best = $i; print tolower(best) }' > "$tmpd/chunks" || return 1
+  if [[ -n "$COPIES_CACHE" ]]; then
+    LC_ALL=C grep -a -F -f "$tmpd/chunks" "$COPIES_CACHE/corpus" > "$tmpd/lines" || rc=$?
+    [[ "$rc" -le 1 ]] || return 1
+    LC_ALL=C cut -f1 "$tmpd/lines" > "$tmpd/paths.hit"
+    return
+  fi
+  ( cd "$project_root" && tr '\n' '\0' < "$tmpd/paths" | LC_ALL=C xargs -0 sh -c 'grep -l -i -F -f "$0" -- "$@"; [ $? -le 1 ]' "$tmpd/chunks" ) > "$tmpd/paths.hit"
+}
+
 run_copies() {
   local ref="" hub json=0 features own parts kind name nroot idx fiche ref_json ref_file entry status
   local terms values tmpd check="" cfile="" cstart="" cend="" verif_json="" vkind=""
@@ -2454,29 +2542,26 @@ run_copies() {
   fi
 
   tmpd="$(mktemp -d "${TMPDIR:-/tmp}/aic-knowledge-copies.XXXXXX")"
-  # Fiches du dépôt courant avec leur motif d'exclusion.
-  jq -c --argjson ref "$ref_json" --arg root "$project_root" --argjson nb "$own" \
+  jq -r '.features[].path' <<<"$features" > "$tmpd/paths" || { rm -rf "$tmpd"; die "lecture des fiches impossible"; }
+  if [[ -n "$check" ]]; then
+    cp "$tmpd/paths" "$tmpd/paths.hit" || { rm -rf "$tmpd"; die "lecture des fiches impossible"; }
+  else
+    copies_prefilter || { rm -rf "$tmpd"; die "lecture des fiches impossible"; }
+  fi
+  # Fiches à lire, avec leur motif d'exclusion.
+  jq -c --rawfile only "$tmpd/paths.hit" --argjson ref "$ref_json" --arg root "$project_root" --argjson nb "$own" \
     --argjson refctx "$ref_ctx" --argjson reffiche "$ref_fiche" \
     "$FEATURE_LINKS_JQ$REPOS_JQ$COPIES_EXCLUSION_JQ"'
     {name: null, root: $root, neighbors: $nb} as $self
     | [$reffiche | select(. != null) | feature_parts[] | link_target($refctx) | select(. != null)] as $refparts
     | .features as $index
-    | [.features[] | . + {reason: exclusion($self; $ref; $refparts; $index)}]' <<<"$features" > "$tmpd/fiches.json" \
+    | ($only | split("\n") | map(select(length > 0) | {(.): true}) | add // {}) as $kept
+    | [.features[] | select($kept[.path]) | . + {reason: exclusion($self; $ref; $refparts; $index)}]' <<<"$features" > "$tmpd/fiches.json" \
     || { rm -rf "$tmpd"; die "calcul des exclusions impossible"; }
   if [[ -n "$check" ]]; then
     copies_check
     return
   fi
-  jq -r '.[].path' "$tmpd/fiches.json" > "$tmpd/paths" || { rm -rf "$tmpd"; die "lecture des fiches impossible"; }
-  # Préfiltre : un passage ne change du texte que les blancs et la casse ASCII,
-  # donc une fiche ne porte un terme que si son texte brut contient, à la casse
-  # ASCII près, le plus long morceau sans blanc de ce terme. Seules ces fiches
-  # sont lues passage par passage : la sortie est identique, et le coût par
-  # référence ne dépend plus de la taille du corpus quand les termes sont
-  # spécifiques. Une erreur de lecture (code 2 de grep) arrête comme avant.
-  printf '%s\n' "$terms" | LC_ALL=C awk 'NF { best = ""; for (i = 1; i <= NF; i++) if (length($i) > length(best)) best = $i; print tolower(best) }' > "$tmpd/chunks"
-  ( cd "$project_root" && tr '\n' '\0' < "$tmpd/paths" | LC_ALL=C xargs -0 sh -c 'grep -l -i -F -f "$0" -- "$@"; [ $? -le 1 ]' "$tmpd/chunks" ) > "$tmpd/paths.hit" \
-    || { rm -rf "$tmpd"; die "lecture des fiches impossible"; }
   # Une passe sur le corps de toutes les fiches (frontmatter exclu), passage
   # par passage : lignes consécutives non vides, une ligne de tableau, d'élément
   # de liste ou de titre ouvrant un nouveau passage ; blancs ramenés à une

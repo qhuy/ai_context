@@ -118,3 +118,7 @@ Les fiches demeurent la source ; aucune modification manuelle des index.
 ## 2026-12-27 — Windows (core/aic-shell-windows-arguments)
 
 - `test-feature-markdown-indexes.sh` : le cas d'un scope avec antislash n'est pas joué sous Windows, où ce nom est interdit.
+
+## 2026-12-29 — traversée par les contrôles de livraison découpés en parts
+
+- `migrate-okf-indexes.sh` : en-tête des fiches lu en bash (`read_feature_header`) ; pages produites identiques sur les cas piégés. Preuves et mesures : `core/hooks-sans-sous-processus`, 2026-12-29.

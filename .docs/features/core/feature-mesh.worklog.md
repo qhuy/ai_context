@@ -183,3 +183,8 @@ Le champ optionnel `capabilities` déclare une liste de clés environnement/nom 
 ## 2026-12-27 — surface traversée par `core/noyau-et-modules`
 
 - Les renvois à un fichier de module dépendent du module installé, ou le nomment. Texte inchangé quand tous les modules sont installés, sauf la mention du module dans le schéma des fiches. Aucun changement de comportement.
+
+## 2026-12-29 — traversée par les contrôles de livraison découpés en parts
+
+- `check-features.sh` : contrôle par fiche dans `check_feature_file`, lectures simples en bash, un seul `yq` par fiche. Une fiche sans `scope:` ou `id:` est signalée ; avant, le contrôle s'arrêtait là sans message.
+- `check-feature-docs.sh` : toutes les sections lues en une passe (`feature_doc_facts`). Mêmes messages. Preuves et mesures : `core/hooks-sans-sous-processus`, 2026-12-29.

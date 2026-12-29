@@ -59,18 +59,6 @@ report_issue() {
   fi
 }
 
-frontmatter() {
-  awk '/^---$/{c++;next} c==1' "$1"
-}
-
-fm_scalar() {
-  local file="$1"
-  local key="$2"
-  frontmatter "$file" \
-    | awk -F': *' -v key="$key" '$1 == key && !found { print $2; found=1 } END { exit found ? 0 : 1 }' \
-    | sed 's/^["'\'']//' | sed 's/["'\'']$//' | tr -d '[:space:]'
-}
-
 # Lecture de `doc.level` : helper partagé de _lib.sh (feature_doc_level).
 doc_level() { feature_doc_level "$1"; }
 
@@ -79,36 +67,34 @@ doc_requires() {
   feature_doc_requires "$1" "$2"
 }
 
-has_section() {
-  local file="$1"
-  local section="$2"
-  grep -qx "## $section" "$file"
-}
-
-section_body() {
-  local file="$1"
-  local section="$2"
-  awk -v section="## $section" '
-    $0 == section { capture=1; next }
-    capture && /^## / { exit }
-    capture { print }
-  ' "$file"
-}
-
-section_has_content() {
-  local file="$1"
-  local section="$2"
-  # Consommer tout le flux : grep -q peut provoquer SIGPIPE en amont et faire
-  # échouer une section longue pourtant valide avec set -o pipefail.
-  section_body "$file" "$section" \
-    | sed '/^[[:space:]]*$/d' \
-    | sed '/^[[:space:]]*À renseigner si /d' \
-    | sed '/^[[:space:]]*A renseigner si /d' \
-    | sed '/^[[:space:]]*Synthèse courte :/d' \
-    | sed '/^[[:space:]]*Pourquoi cette feature existe/d' \
-    | sed '/^[[:space:]]*Description fonctionnelle/d' \
-    | sed '/^[[:space:]]*Choix marquants/d' \
-    | grep '[[:alnum:]]' >/dev/null
+# feature_doc_facts <fiche> — en une seule lecture : `status` sur la première ligne, puis une
+# ligne « <section><tab><0|1> » par titre `## ` (1 : contenu réel, 0 : vide ou texte d'attente du
+# gabarit). Section répétée : la première fait foi. Lire chaque section à part lançait une centaine
+# de programmes par fiche.
+feature_doc_facts() {
+  awk '
+    /^---$/ { fence++ }
+    fence == 1 && !found && !/^---$/ {
+      split($0, field, /: */)
+      if (field[1] == "status") { status = field[2]; found = 1 }
+    }
+    /^## / {
+      name = substr($0, 4)
+      if (capture && name == current) next
+      capture = !(name in content)
+      current = name
+      if (capture) { content[name] = 0; order[++n] = name }
+      next
+    }
+    !capture || content[current] { next }
+    /^[[:space:]]*(À renseigner si |A renseigner si |Synthèse courte :|Pourquoi cette feature existe|Description fonctionnelle|Choix marquants)/ { next }
+    /[[:alnum:]]/ { content[current] = 1 }
+    END {
+      sub(/^["\047]/, "", status); sub(/["\047]$/, "", status); gsub(/[[:space:]]/, "", status)
+      print status
+      for (i = 1; i <= n; i++) print order[i] "\t" content[order[i]]
+    }
+  ' "$1"
 }
 
 has_placeholder() {
@@ -121,17 +107,16 @@ has_placeholder() {
   sed 's/`[^`]*`//g' "$file" | grep -iE 'TODO|TBD|à compléter|a completer|<[^>[:space:]][^>]*>|À renseigner|A renseigner' >/dev/null
 }
 
+# validate_section <fiche> <section> <bloquant> : lit `facts`, posé par check_feature_doc.
 validate_section() {
   local file="$1"
   local section="$2"
   local blocking="$3"
-  if ! has_section "$file" "$section"; then
-    report_issue "$blocking" "$file : section '$section' manquante"
-    return
-  fi
-  if ! section_has_content "$file" "$section"; then
-    report_issue "$blocking" "$file : section '$section' vide ou placeholder"
-  fi
+  case "$facts"$'\n' in
+    *$'\n'"$section"$'\t1\n'*) ;;
+    *$'\n'"$section"$'\t0\n'*) report_issue "$blocking" "$file : section '$section' vide ou placeholder" ;;
+    *) report_issue "$blocking" "$file : section '$section' manquante" ;;
+  esac
 }
 
 echo "═══ check-feature-docs ═══"
@@ -166,8 +151,11 @@ if [[ -z "${files[*]-}" ]]; then
   exit 0
 fi
 
-for f in "${files[@]}"; do
-  status="$(fm_scalar "$f" status 2>/dev/null || true)"
+# Contrôle d'une fiche, joué par parts dans des sous-shells (_aic_parallel_lines).
+check_feature_doc() {
+  local f="$1" facts
+  facts="$(feature_doc_facts "$f")"
+  status="${facts%%$'\n'*}"
   level="$(doc_level "$f")"
   [[ -n "$level" ]] || level="standard"
 
@@ -222,7 +210,28 @@ for f in "${files[@]}"; do
   fi
 
   ok "$f"
-done
+}
+
+# Une part des fiches. Son nombre d'avertissements passe par un fichier commun : une variable ne
+# revient pas d'un sous-shell.
+check_feature_doc_files() {
+  local file
+  while IFS= read -r file; do
+    check_feature_doc "$file"
+  done
+  printf '%s\n' "$warn_count" >> "$warn_counts"
+  return "$fail"
+}
+
+warn_counts="$(mktemp "${TMPDIR:-/tmp}/aic-feature-docs.XXXXXX")"
+trap '_aic_parallel_stop; rm -f "$warn_counts"' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+_aic_parallel_lines 8 check_feature_doc_files < <(printf '%s\n' "${files[@]}")
+[[ "$_aic_parallel_rc" -eq 0 ]] || fail=1
+while IFS= read -r part_count; do
+  warn_count=$((warn_count + part_count))
+done < "$warn_counts"
 
 echo
 if [[ "$fail" -eq 0 ]]; then

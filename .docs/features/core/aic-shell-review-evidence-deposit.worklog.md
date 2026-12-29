@@ -49,3 +49,7 @@
 ## 2026-12-27 — Windows (core/aic-shell-windows-arguments)
 
 - `adverse-review.sh` calcule ses empreintes sans exiger `shasum`, absent de Git Bash.
+
+## 2026-12-29 — traversée par les contrôles de livraison découpés en parts
+
+- `_lib.sh` reçoit trois fonctions nouvelles (`_aic_jobs_to`, `_aic_parallel_lines`, `_aic_parallel_stop`) ; aucune fonction existante n'est modifiée. Preuves et mesures : `core/hooks-sans-sous-processus`, 2026-12-29.

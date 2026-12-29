@@ -124,3 +124,7 @@
 
 - `knowledge.sh` donne les index à `jq` par l'entrée standard, faute de pouvoir ouvrir `<(…)`.
 - test adapté à Git Bash, mêmes vérifications ailleurs : `test-knowledge-workflow.sh`.
+
+## 2026-12-29 — traversée par les contrôles de livraison découpés en parts
+
+- `knowledge.sh check-links` : relectures, incohérences et copies par parts ; texte des fiches réuni une fois pour `--copies` ; relecture d'une règle faite une seule fois. `copies` lancé seul rend la même sortie. Contrat et codes inchangés. Preuves et mesures : `core/hooks-sans-sous-processus`, 2026-12-29.

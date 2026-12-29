@@ -35,3 +35,7 @@
 - `tests/smoke-test.sh` lancé seul sous Windows : ses 28 étapes passent, puis la mise à jour depuis v0.11.0 échoue. Le chemin du modèle
   était écrit dans `.copier-answers.yml` sous la forme `/d/…`, que Copier ne lit pas. Corrigé dans le test.
 - Même défaut dans `aic.sh repair-copier-metadata --src-path /c/…` : le chemin est converti avant d'être écrit. Cas ajouté à `test-windows-arguments.sh`.
+
+## 2026-12-29 — traversée par les contrôles de livraison découpés en parts
+
+- `_lib.sh` reçoit trois fonctions nouvelles (`_aic_jobs_to`, `_aic_parallel_lines`, `_aic_parallel_stop`) ; aucune fonction existante n'est modifiée. Preuves et mesures : `core/hooks-sans-sous-processus`, 2026-12-29.
