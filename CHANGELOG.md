@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [3.2.0] — 2026-12-29
+
+> **MINOR.** Les contrôles de livraison d'un grand projet vont environ dix fois plus vite (mesuré sous macOS, pas encore sous Windows).
+> Quatre gestes qui contournent les contrôles sont notés au journal, sans rien refuser. Aucun réglage n'est à changer.
+
 ### Ajouté
 
 - **Gestes de contournement notés** (`quality/review-evidence-gate`) : quand Claude s'apprête à lancer `git commit` ou `git push`

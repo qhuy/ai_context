@@ -52,3 +52,8 @@
 - Cause des lenteurs : une boucle par fiche ou par règle, avec 46 à 112 programmes par tour. `check-feature-docs.sh` (environ 100 par fiche) et `migrate-okf-indexes.sh` (13 par fiche), non signalés, avaient le même défaut.
 - `_lib.sh` : `_aic_jobs_to`, `_aic_parallel_lines`, `_aic_parallel_stop`. `knowledge.sh` : `copies_corpus`, `copies_prefilter`, `reference_review_json`. `check-feature-docs.sh` : `feature_doc_facts`. `migrate-okf-indexes.sh` : `read_feature_header`.
 - Mesures et preuves : section Validation de la fiche. `aic.sh ship` entier : 77 s sur la copie de BOB V2. 46 tests du périmètre verts ; suite complète non jouée. Rien n'est mesuré sous Windows.
+
+## 2026-12-29 — version 3.2.0 préparée
+
+- `AI_CONTEXT_JOBS` ajouté au tableau des variables du README. MIGRATION : les six scripts se remplacent ensemble.
+- Mise à jour essayée sur une copie de projet (230 fiches) : aucun conflit, contrôles et index verts.
