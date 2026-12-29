@@ -81,3 +81,4 @@
 - Second passage Windows de la demande 118 (commit `f0cdc0d5`) : suite verte, `test-features-for-path-session-dedup` et `test-hooks-sans-sous-processus` compris. Le refus d'effacer le dossier n'est pas revenu ; un seul passage ne prouve pas que la cause déduite était la bonne.
 - Suite macOS du même passage annulée faute de machine chez GitHub, aucun test joué.
 - Conflits avec `main` (demande 120, contrôles découpés en parts) dans la fiche, ce journal et le changelog : les deux textes gardés. Aucun conflit dans un script ou un test.
+- Relecture de toute la demande par Codex (`gpt-6-astra`) après cette intégration : accord avec la même réserve que le premier commit (journal écrit après le bilan de fin de tour), preuve `review/2026-12-29-bd4c80ce.md`. Aucune réserve nouvelle ; limite toujours non corrigée.
