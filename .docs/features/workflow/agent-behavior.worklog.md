@@ -376,3 +376,14 @@ Contrat d'initiative : la ligne `Exécution` d'une proposition de lot porte `rev
 - HANDOFF du lot — from_scope: workflow ; to_scope: core (`core/agents-md-shim-canonical`, `core/template-engine`) ; status: accepté (même plan) ; pending: essais « après ».
 - Décision : premier ajustement après 26 essais — les réponses s'allongeaient (médiane 317 puis 427 mots, et 83 puis 159 pour une petite demande) — une réserve utile pourrait être coupée. « Seulement s'il y en a » au point 2, « une petite demande reçoit quelques lignes » et la règle de coupe d'avant reviennent. Plafonds du test : 2 000 et 7 300 octets.
 - Essais après : 44, rapport `docs/benchmarks/reports/2026-12-27-repondre-apres.md`. Texte gardé ; longueur des réponses à surveiller.
+
+## 2026-12-29 — limite de parité Codex : dire ce que le dépôt branche
+
+- « Codex n'a pas de hook PreToolUse » devient « ai_context ne branche pas de hook PreToolUse pour Codex ».
+- Essai réel du 2026-12-29 (Codex 0.154.0, `codex exec`, dossier jetable) : un hook avant commande est appelé avant
+  chaque commande shell et son code 2 la refuse ; détail dans le cadrage
+  `.docs/frames/2026-12-28-supervision-des-actions-agents.md`, « Essai réel de Codex ».
+- Non vérifié : que ce hook puisse injecter l'annonce des fiches par chemin (aucun canal documenté,
+  `.ai/workflows/codex-hooks-parity.md`).
+- HANDOFF — from_scope: quality (`quality/review-evidence-gate`, lot 0 du cadrage) ; to_scope: workflow ; status: fait
+  dans le même changement ; pending: aucun.

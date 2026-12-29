@@ -683,3 +683,8 @@ DONE — scripts, hooks, miroirs, textes et tests alignés le 2026-12-20.
 - 2026-12-28 : version 3.1.0 préparée (PROJECT_STATE) ; aucun changement de surface.
 
 - 2026-12-28 : `tests/smoke-test.sh` attendait encore `knowledge` parmi les routes obsolètes ; il vérifie maintenant `frame-bootstrap` en obsolète et `knowledge` en route maintenue.
+
+## 2026-12-29 09:32 — auto
+- Fichiers modifiés :
+  - README_AI_CONTEXT.md
+  - template/README_AI_CONTEXT.md.jinja
