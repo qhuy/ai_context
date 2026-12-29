@@ -313,3 +313,12 @@ Corrections de la ronde 5, rouges d'abord : I1, I2 (`ProfileView.test.tsx`, `ses
 
 - `check-reusables.mjs --upstream` échouait sur une réponse 503 de `raw.githubusercontent.com`. Il réessaie deux fois sur une
   réponse 5xx ; toute autre erreur, et toute empreinte différente, reste refusée.
+
+## 2026-12-29 — avis de sécurité sur node-forge
+
+- `make audit`, donc `make check`, échouait sur un rendu neuf depuis le 28 décembre : GHSA-4f24-j528-49r3, gravité faible, versions
+  de `node-forge` antérieures à 1.5.0. Le contrôle GitHub de la branche principale était rouge pour les cinq rendus avec Expo.
+- Verrou relevé de 1.4.4 à 1.5.0, première version corrigée. L'intervalle demandé (`^1.4.0`) l'accepte : ni `overrides`, ni
+  changement de `package.json`. La 1.6.0, publiée le jour même, n'est pas retenue.
+- Vérifié sur un rendu neuf, dans le conteneur Node du socle : `make audit` (0 faille), `lint`, `test` (271) et `build` verts ; test
+  hors ligne du socle vert. Volet réel (back Go, connexion, scénarios web et natif) laissé à GitHub.

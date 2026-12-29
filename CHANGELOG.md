@@ -17,6 +17,9 @@
   n'est pas encore mesuré. `AI_CONTEXT_JOBS` règle le nombre de parts (8 au plus par défaut).
 - **`check-features` ne s'arrête plus sans message** à la première fiche sans `scope:` ou `id:` (`core/feature-mesh`) : elle est signalée et
   les suivantes sont contrôlées.
+- **Code de départ Expo sans faille connue** (`core/starter-expo-app`) : un avis de sécurité de gravité faible sur `node-forge`
+  (GHSA-4f24-j528-49r3) rendait `make audit`, donc `make check`, rouge sur un projet neuf. Le verrou passe à la 1.5.0. Un projet déjà
+  généré n'est pas réécrit : lancer `npm audit fix` dans `apps/mobile`, puis commiter `package-lock.json`.
 
 ## [3.1.0] — 2026-12-28
 
