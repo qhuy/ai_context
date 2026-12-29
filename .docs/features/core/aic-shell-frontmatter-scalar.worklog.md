@@ -77,3 +77,7 @@
 - Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
 - Fichiers concernés : `.ai/scripts/_lib.sh`.
 - Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.
+
+## 2026-12-29 — traversée par les contrôles de livraison découpés en parts
+
+- `_lib.sh` reçoit trois fonctions nouvelles ; `feature_frontmatter_scalar` et `feature_frontmatter_key_state` ne changent pas. `check-features.sh` lit l'état d'une clé par le code retour de `feature_frontmatter_scalar`, sans appeler d'abord `feature_frontmatter_key_state`. Preuves et mesures : `core/hooks-sans-sous-processus`, 2026-12-29.

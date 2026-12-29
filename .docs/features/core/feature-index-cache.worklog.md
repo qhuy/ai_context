@@ -537,3 +537,7 @@ Incident de manipulation (même commit) : ce worklog a été vidé par erreur pa
 ## 2026-12-27 — essai réel signalé en fin de tour
 
 - `_lib.sh` reçoit `content_tree`, `content_key` et `content_base_key`, déplacés de `stop-doc-gate.sh` pour servir aussi à `essai.sh`. L'index des fiches ne change pas.
+
+## 2026-12-29 — traversée par les contrôles de livraison découpés en parts
+
+- `build-feature-index.sh` : le traitement par fiche (sans `yq`, ou repli) passe par `_aic_parallel_lines` ; une part interrompue arrête la construction, aucun index publié. Index identique avant et après sur 747 fiches indexées. Preuves et mesures : `core/hooks-sans-sous-processus`, 2026-12-29.

@@ -18,7 +18,16 @@ touches:
   - .ai/scripts/auto-progress.sh
   - .ai/scripts/_vcs.sh
   - tests/unit/test-hooks-sans-sous-processus.sh
+  - tests/unit/test-controles-par-parts.sh
 touches_shared:
+  - .ai/scripts/check-features.sh
+  - .ai/scripts/check-feature-docs.sh
+  - .ai/scripts/migrate-okf-indexes.sh
+  - .ai/scripts/knowledge.sh
+  - template/.ai/scripts/check-features.sh.jinja
+  - template/.ai/scripts/check-feature-docs.sh.jinja
+  - template/.ai/scripts/migrate-okf-indexes.sh.jinja
+  - template/.ai/scripts/knowledge.sh.jinja
   - .ai/scripts/_lib.sh
   - template/.ai/scripts/_lib.sh.jinja
   - template/.ai/scripts/_vcs.sh.jinja
@@ -38,6 +47,10 @@ keywords:
   - reconstruction de l'index qui dure des heures
   - chemin Windows C:\ non reconnu par les hooks
   - une fiche au YAML invalide ralentit tout l'index
+  - aic.sh ship trop long sous Windows
+  - check-features prend plus d'une seconde par fiche
+  - check-links --copies ne finit pas
+  - contrôles lancés en parallèle par parts
 external_refs: {}
 doc:
   level: standard
@@ -52,8 +65,8 @@ progress:
   phase: review
   step: "report dans le modèle du correctif local de BOB V2 (changeset TFVC 40866), réduit et corrigé ; tests verts sous Bash 3.2 et 5.3"
   blockers: []
-  resume_hint: "arbitrages du propriétaire (voir Décisions) ; mesure sous Git Bash chez un consommateur après copier update"
-  updated: 2026-12-27
+  resume_hint: "contrôles de livraison découpés en parts le 2026-12-29 : à mesurer sous Git Bash chez BOB V2 après mise à jour"
+  updated: 2026-12-29
 ---
 
 # Hooks d'édition et index des fiches sous Git Bash, avec peu de programmes lancés
@@ -74,6 +87,7 @@ Moins de programmes lancés par appel de hook et en fin de tour, sur toutes les 
 - `features-for-path.sh` : table des fiches lue une fois, longueurs et extraits lus en bash, chemin Windows, contrôle rapide de fraîcheur en mode hook, date de l'index réel dans le journal de pertinence.
 - `auto-worklog-log.sh`, `fiche-consolidation-nudge.sh` : en-tête et payload sans sous-processus superflu, chemin Windows.
 - `auto-worklog-flush.sh`, `auto-progress.sh` : la fin de tour ne reconstruit l'index que s'il est périmé (contrôle complet), toujours en synchrone.
+- Contrôles de livraison (2026-12-29) : `check-features.sh`, `check-feature-docs.sh`, `migrate-okf-indexes.sh`, `knowledge.sh check-links` et l'index sans `yq` lancent moins de programmes par fiche ou par règle, et découpent leur boucle en parts lancées ensemble (`_aic_parallel_lines`), sauf `migrate-okf-indexes.sh`, qui n'en a plus besoin.
 - `build-feature-index.sh` : `yq` par paquets bornés, paquet refusé coupé jusqu'à isoler la fiche fautive, valeurs passées à `jq` par fichier.
 
 ### Hors périmètre
@@ -94,6 +108,8 @@ Moins de programmes lancés par appel de hook et en fin de tour, sur toutes les 
 
 ## Contrats
 
+- `AI_CONTEXT_JOBS` (variable d'environnement, entier de 1 à 64) : nombre de parts des contrôles de livraison. Par défaut, le nombre de processeurs, plafonné à 8.
+- Sortie d'un contrôle découpé : même contenu et même ordre qu'avant sur chacun des deux flux ; les messages d'erreur d'une part suivent sa sortie normale.
 - Consomme `aic-shell/detached-background-refresh` (`core/aic-shell-detached-index-refresh`) ; le marqueur garde son nom et son emplacement.
 - `AI_CONTEXT_LAZY_SCHEMA_ENUMS=1` (interne, posé par les hooks) et `AI_CONTEXT_INDEX_YQ_ARGS_BYTES` (réglage de test) ne sont pas des clés de configuration.
 
@@ -107,8 +123,14 @@ Moins de programmes lancés par appel de hook et en fin de tour, sur toutes les 
 - 2026-12-27 — **Grand maillage : réduire les données lues par bash, sans plan sur disque.** Sur 745 fiches et 10 340 motifs, le hook prenait 3,8 à 10 s pour une limite de 3 s : `feature_lookup` cherchait chaque clé dans la table de toutes les fiches, et `path_matches_touch` tournait une fois par motif. Le `jq` qui lit l'index écarte maintenant les motifs sans joker qui ne couvrent pas le chemin (103 motifs restants sur 10 340), et la table ne contient plus que les fiches retenues et leurs dépendances. Candidats examinés (`.ai/rules/utility-reuse.md`) : `_compile_feature_matcher_plan` (compile tous les motifs, plus lent pour un seul chemin), plan précalculé sur disque écarté le 2026-12-16. Choix : **étendre** les fonctions existantes. Le plan sur disque reste écarté : il n'est plus nécessaire.
 - 2026-12-27 — **Bash 3.2** : `${texte//motif/}` est quadratique ; sur 100 Ko, compter les blocs de code prenait plus de 7 s. Le compte se fait ligne par ligne (`_ft_fences_even`), et les fins de ligne Windows passent par `tr`.
 
+- 2026-12-29 — **Découper plutôt qu'ajouter un lecteur** : l'index sans `yq` passe par le même découpage ; la lecture groupée awk du correctif de BOB V2 reste écartée (troisième lecteur YAML). Candidats examinés (`.ai/rules/utility-reuse.md`) : aucun découpage n'existait hors du lanceur de tests. Nouvelle fonction unique dans `_lib.sh`, environ 70 lignes.
+- 2026-12-29 — **`check-links --copies` relisait tout pour chaque règle** : l'index complet (2 Mo) et le texte de toutes les fiches. L'index est réduit aux champs utiles et le texte réuni une fois. Une relecture de règle n'est plus faite deux fois.
+- 2026-12-29 — Défaut trouvé en comparant : `check-features.sh` s'arrêtait sans message à la première fiche sans `scope:` ou sans `id:` ; il la signale et continue.
+
 ## Validation
 
+- Contrôles de livraison (2026-12-29, macOS, copie des 752 fiches et 304 règles signées de BOB V2) : sorties identiques octet pour octet avant et après, sous Bash 3.2 et 5.3 pour les fiches, la documentation et les liens. `check-features` 50 s → 4 s, `check-feature-docs` 58 s → 4 s, pages d'index 25 s → 4 s, `check-links --copies --reviews` 639 s → 55 s, index sans `yq` 76 s → 16 s. Programmes par fiche : `check-features` 46 → 13, `check-feature-docs` environ 100 → 8 ; par règle, copies 112 → 56.
+- `tests/unit/test-controles-par-parts.sh` : même résultat avec 1 et 5 parts, code d'une part en échec, interruption, nombre de programmes borné. **Aucune mesure sous Windows.**
 - Grand maillage (2026-12-27, macOS) : 18 chemins sur 745 fiches réelles, sortie identique octet pour octet avant et après sous Bash 3.2 et 5.3 ; 0,3 à 0,8 s par appel. Le cas « 5 bis » du test (1 200 fiches, 18 000 motifs) prend 5 s avec l'ancien code et échoue ; le tri préalable est comparé à `path_matches_touch` sur 19 motifs et 9 chemins.
 - `tests/unit/test-hooks-sans-sous-processus.sh` (Bash 3.2 et 5.3) : outils contre les commandes remplacées, chemins Windows simulés, contrôle rapide de fraîcheur, marqueur au pid mort ou vivant, sortie et nombre de programmes du hook, fin de tour. Sur les scripts v1.31.1, quatre vérifications échouent : chemin Windows, date de l'index journalisée, nombre de programmes, reconstruction d'un index frais.
 - `tests/unit/test-build-feature-index-batch.sh` : fiche illisible et ligne `--- x` isolées sans repli global, paquets d'une seule fiche ; échoue sur v1.31.1.
@@ -128,3 +150,4 @@ Moins de programmes lancés par appel de hook et en fin de tour, sur toutes les 
 
 - 2026-12-16 : création ; report réduit et corrigé du changeset TFVC 40866 (BOB V2, 2026-12-14).
 - 2026-12-27 : rappel des fiches sous 1 s sur un grand maillage ; lecture de `tf status` sans programme par ligne (`_vcs.sh`).
+- 2026-12-29 : contrôles de livraison allégés et découpés en parts, après un signalement de BOB V2 sous Git Bash.

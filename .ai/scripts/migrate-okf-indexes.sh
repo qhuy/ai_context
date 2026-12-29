@@ -92,34 +92,51 @@ mkdir -p "$expected_dir"
 : > "$expected_paths"
 : > "$operations"
 
-frontmatter_scalar() {
-  local file="$1"
-  local key="$2"
-  local value
-  value="$(awk -v key="$key" '
-    /^---$/ { fence++; next }
-    fence != 1 { next }
-    index($0, key ":") == 1 {
-      line=$0
-      sub("^" key ":[[:space:]]*", "", line)
-      print line
-      exit
-    }
-  ' "$file")"
-  value="$(printf '%s' "$value" | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//')"
-  case "$value" in
-    \"*\") value="${value#\"}"; value="${value%\"}" ;;
-    \'*\') value="${value#\'}"; value="${value%\'}" ;;
-  esac
-  printf '%s' "$value"
+# read_feature_header <fiche> : pose id, title, status et type, lus dans le frontmatter (première
+# occurrence de chaque clé, blancs et guillemets englobants retirés). En bash pur : une douzaine de
+# programmes par fiche en moins.
+read_feature_header() {
+  local line key value fence=0 seen=" "
+  id="" title="" status="" type=""
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    if [[ "$line" == "---" ]]; then
+      fence=$((fence + 1))
+      [[ "$fence" -lt 2 ]] || break
+      continue
+    fi
+    [[ "$fence" -eq 1 ]] || continue
+    case "$line" in
+      id:*|title:*|status:*|type:*) ;;
+      *) continue ;;
+    esac
+    key="${line%%:*}"
+    [[ "$seen" != *" $key "* ]] || continue
+    seen+="$key "
+    value="${line#*:}"
+    value="${value#"${value%%[![:space:]]*}"}"
+    value="${value%"${value##*[![:space:]]}"}"
+    case "$value" in
+      \"*\") value="${value#\"}"; value="${value%\"}" ;;
+      \'*\') value="${value#\'}"; value="${value%\'}" ;;
+    esac
+    printf -v "$key" '%s' "$value"
+  done < "$1"
 }
 
 markdown_label() {
+  case "$1" in
+    *[\\\[\]]*) ;;
+    *) printf '%s' "$1"; return ;;
+  esac
   printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/\[/\\[/g' -e 's/\]/\\]/g'
 }
 
 markdown_target() {
   local escaped
+  case "$1" in
+    *[!A-Za-z0-9._-]*) ;;
+    *) printf '%s' "$1"; return ;;
+  esac
   escaped="$(printf '%s' "$1" | sed \
     -e 's/%/%25/g' \
     -e 's/ /%20/g' \
@@ -134,12 +151,10 @@ markdown_target() {
 
 if [[ -d "$features_dir" ]]; then
   while IFS= read -r -d '' feature_file; do
-    scope="$(basename "$(dirname "$feature_file")")"
-    file_name="$(basename "$feature_file")"
-    id="$(frontmatter_scalar "$feature_file" id)"
-    title="$(frontmatter_scalar "$feature_file" title)"
-    status="$(frontmatter_scalar "$feature_file" status)"
-    type="$(frontmatter_scalar "$feature_file" type)"
+    scope="${feature_file%/*}"
+    scope="${scope##*/}"
+    file_name="${feature_file##*/}"
+    read_feature_header "$feature_file"
 
     [[ -n "$id" ]] || id="${file_name%.md}"
     [[ -n "$title" ]] || title="$id"

@@ -677,6 +677,18 @@ batch_feature_entries() {
   return 0
 }
 
+# Traitement par fiche, joué par parts (_aic_parallel_lines). Isolation par fiche : une fiche
+# illisible est ignorée dans features[].
+feature_entries_lines() {
+  local file entry
+  while IFS= read -r file; do
+    if entry="$(feature_to_json "$file")"; then
+      printf '%s\n' "$entry"
+    fi
+  done
+  return 0
+}
+
 cleanup_batch_tmp() { [[ -n "${batch_tmp:-}" && -d "${batch_tmp:-}" ]] && rm -rf "$batch_tmp"; batch_tmp=""; return 0; }
 
 # ─── Construction cohérente de l'index ───
@@ -714,6 +726,7 @@ max_attempts=3
 attempt=1
 stable=0
 witness_tmp=""
+entries_tmp=""
 features_json="[]"
 count=0
 
@@ -721,7 +734,7 @@ count=0
 # arrivé à son délai, Ctrl-C) : sans cela un `.feature-index.checked.XXXXXX` orphelin
 # reste dans .ai/ et fait échouer check-dogfood-drift (extra-runtime). Après le `mv`
 # final, witness_tmp est vidé : le trap ne touche jamais au témoin canonique.
-cleanup_witness_tmp() { [[ -n "${witness_tmp:-}" && -f "${witness_tmp:-}" ]] && rm -f "$witness_tmp"; cleanup_batch_tmp; return 0; }
+cleanup_witness_tmp() { [[ -n "${witness_tmp:-}" && -f "${witness_tmp:-}" ]] && rm -f "$witness_tmp"; [[ -z "${entries_tmp:-}" ]] || rm -f "$entries_tmp"; _aic_parallel_stop; cleanup_batch_tmp; return 0; }
 # Un gestionnaire de signal qui se contente de « retourner » laisse bash REPRENDRE le
 # script après le signal : le build continuerait et publierait après que l'appelant
 # le croit arrêté. Les signaux nettoient puis terminent avec leur statut conventionnel
@@ -774,13 +787,16 @@ while [[ $attempt -le $max_attempts ]]; do
       else
         [[ $has_yq -eq 1 && "${AI_CONTEXT_INDEX_BATCH:-1}" != "0" ]] \
           && log_debug "lecture groupée en échec : traitement par fiche"
-        for f in "${sorted_files[@]}"; do
-          # Isolation par fiche : une fiche illisible est ignorée dans features[].
-          if entry="$(feature_to_json "$f")"; then
-            entries+=("$entry")
-            count=$((count + 1))
-          fi
-        done
+        entries_tmp=$(mktemp "${TMPDIR:-/tmp}/aic-feature-index.entries.XXXXXX")
+        _aic_parallel_lines 8 feature_entries_lines < <(printf '%s\n' "${sorted_files[@]}") > "$entries_tmp"
+        if [[ "$_aic_parallel_rc" -ne 0 ]]; then
+          echo "❌ build-feature-index : lecture des fiches interrompue ; aucun index publié" >&2
+          exit 1
+        fi
+        features_json=$(jq -s . "$entries_tmp")
+        count=$(jq length <<<"$features_json")
+        rm -f "$entries_tmp"
+        entries_tmp=""
       fi
       cleanup_batch_tmp
     fi

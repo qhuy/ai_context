@@ -2008,6 +2008,83 @@ is_path_within_repo() {
   return 0
 }
 
+# _aic_jobs_to <var> — nombre de parts à lancer ensemble : `AI_CONTEXT_JOBS` (entier de 1 à
+# 64), sinon le nombre de processeurs, plafonné à 8 pour laisser le poste utilisable.
+_aic_jobs_to() {
+  local _aj="${AI_CONTEXT_JOBS:-}"
+  if ! [[ "$_aj" =~ ^[1-9][0-9]?$ && "$_aj" -le 64 ]]; then
+    _aj="${NUMBER_OF_PROCESSORS:-}"
+    [[ "$_aj" =~ ^[1-9][0-9]*$ ]] || _aj="$(getconf _NPROCESSORS_ONLN 2>/dev/null || true)"
+    [[ "$_aj" =~ ^[1-9][0-9]*$ ]] || _aj=4
+    [[ "$_aj" -le 8 ]] || _aj=8
+  fi
+  printf -v "$1" '%s' "$_aj"
+}
+
+# _aic_parallel_lines <minimum par part> <fonction> [arguments…] — découpe les lignes de
+# l'entrée standard en parts contiguës, chacune lue par <fonction> dans un sous-shell, toutes
+# lancées ensemble. Les sorties sont rendues part après part : même contenu, même ordre qu'une
+# boucle unique, sur chacun des deux flux. Sous Git Bash, où lancer un programme coûte cher, la
+# durée est divisée par le nombre de parts (core/hooks-sans-sous-processus).
+# Le code de la première part en échec est rendu dans `_aic_parallel_rc`, pas en code retour :
+# appelée sans `||`, la fonction garde `set -e` actif dans les parts, donc un arrêt imprévu reste
+# un échec. Une variable modifiée par <fonction> ne revient pas à l'appelant.
+_aic_parallel_rc=0
+_aic_parallel_pids=()
+_aic_parallel_dir=""
+_aic_parallel_lines() {
+  local _ap_min="$1" _ap_fn="$2" _ap_n=0 _ap_jobs _ap_i _ap_from _ap_to _ap_line _ap_st
+  local _ap_lines=()
+  shift 2
+  _aic_parallel_rc=0
+  _aic_parallel_pids=()
+  while IFS= read -r _ap_line || [[ -n "$_ap_line" ]]; do
+    _ap_lines+=("$_ap_line")
+    _ap_n=$((_ap_n + 1))
+  done
+  [[ "$_ap_n" -gt 0 ]] || return 0
+  _aic_jobs_to _ap_jobs
+  [[ $((_ap_n / _ap_min)) -ge "$_ap_jobs" ]] || _ap_jobs=$((_ap_n / _ap_min))
+  [[ "$_ap_jobs" -ge 1 ]] || _ap_jobs=1
+  _aic_parallel_dir="$(mktemp -d "${TMPDIR:-/tmp}/aic-parallel.XXXXXX")" || { _aic_parallel_rc=1; return 0; }
+  for ((_ap_i = 0; _ap_i < _ap_jobs; _ap_i++)); do
+    _ap_from=$((_ap_n * _ap_i / _ap_jobs))
+    _ap_to=$((_ap_n * (_ap_i + 1) / _ap_jobs))
+    # Une commande en arrière-plan ignore Ctrl-C : sans ce piège, les parts survivraient.
+    # Liste lue dans un fichier, pas dans un tube : la part est un seul processus, que
+    # _aic_parallel_stop arrête, et rien n'est perdu sous Bash 3.2 quand un enfant se termine.
+    printf '%s\n' "${_ap_lines[@]:_ap_from:_ap_to-_ap_from}" > "$_aic_parallel_dir/$_ap_i.in"
+    ( trap 'exit 130' INT
+      "$_ap_fn" "$@" ) < "$_aic_parallel_dir/$_ap_i.in" \
+      > "$_aic_parallel_dir/$_ap_i.out" 2> "$_aic_parallel_dir/$_ap_i.err" &
+    _aic_parallel_pids+=("$!")
+  done
+  for ((_ap_i = 0; _ap_i < _ap_jobs; _ap_i++)); do
+    _ap_st=0
+    wait "${_aic_parallel_pids[_ap_i]}" || _ap_st=$?
+    [[ "$_ap_st" -eq 0 || "$_aic_parallel_rc" -ne 0 ]] || _aic_parallel_rc="$_ap_st"
+    [[ ! -s "$_aic_parallel_dir/$_ap_i.out" ]] || cat "$_aic_parallel_dir/$_ap_i.out" || _aic_parallel_rc=1
+    [[ ! -s "$_aic_parallel_dir/$_ap_i.err" ]] || cat "$_aic_parallel_dir/$_ap_i.err" >&2
+  done
+  _aic_parallel_pids=()
+  rm -rf "$_aic_parallel_dir"
+  _aic_parallel_dir=""
+  return 0
+}
+
+# _aic_parallel_stop — arrête les parts encore en cours et retire leur dossier ; à appeler dans
+# le nettoyage d'un script interrompu.
+_aic_parallel_stop() {
+  local _ap_pid
+  for _ap_pid in ${_aic_parallel_pids[@]+"${_aic_parallel_pids[@]}"}; do
+    kill "$_ap_pid" 2>/dev/null || true
+  done
+  _aic_parallel_pids=()
+  [[ -z "$_aic_parallel_dir" ]] || rm -rf "$_aic_parallel_dir"
+  _aic_parallel_dir=""
+  return 0
+}
+
 # yq_v4 — vrai si le yq du PATH est celui de mikefarah, version 4. Le yq écrit en Python (celui
 # d'apt et de pip) a une autre syntaxe : sans ce test, son échec passe pour un YAML invalide. Son
 # numéro de version ne le distingue pas (il existe en 4.x) : on essaie l'appel dont les scripts ont
