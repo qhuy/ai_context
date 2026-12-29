@@ -82,3 +82,9 @@
 - Suite macOS du même passage annulée faute de machine chez GitHub, aucun test joué.
 - Conflits avec `main` (demande 120, contrôles découpés en parts) dans la fiche, ce journal et le changelog : les deux textes gardés. Aucun conflit dans un script ou un test.
 - Relecture de toute la demande par Codex (`gpt-6-astra`) après cette intégration : accord avec la même réserve que le premier commit (journal écrit après le bilan de fin de tour), preuve `review/2026-12-29-bd4c80ce.md`. Aucune réserve nouvelle ; limite toujours non corrigée.
+
+## 2026-12-29 — version 3.2.0 préparée
+
+- `AI_CONTEXT_JOBS` ajouté au tableau des variables du README. MIGRATION : les six scripts se remplacent ensemble.
+- Mise à jour essayée sur une copie de projet (230 fiches) : aucun conflit, contrôles et index verts.
+- Demande 118 (rappel des fiches) intégrée à cette version ; seul ce journal était en conflit, les deux textes sont gardés.

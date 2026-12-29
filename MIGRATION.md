@@ -4,7 +4,15 @@ Guide pour adopter le template sur un projet déjà mature (code, docs, éventue
 
 ---
 
-## v3.1.0 → version suivante — quatre gestes notés
+## v3.1.0 → v3.2.0 — contrôles plus courts et quatre gestes notés
+
+**Contrôles de livraison.** Rien à faire si `.ai/scripts/` n'a pas été modifié à la main. Sinon, `_lib.sh`, `check-features.sh`,
+`check-feature-docs.sh`, `migrate-okf-indexes.sh`, `build-feature-index.sh` et `knowledge.sh` se remplacent ensemble : un mélange
+d'anciens et de nouveaux fait échouer les contrôles. Une fusion sans conflit peut laisser un appel à une fonction disparue ; en cas de
+doute, reprendre les six fichiers du modèle. `AI_CONTEXT_JOBS` (1 à 64) règle le nombre de parts lancées ensemble ; par défaut, le
+nombre de processeurs, huit au plus. Mettre `1` sur un poste très chargé.
+
+**Gestes notés.**
 
 Rien n'est obligatoire et rien n'est refusé, même sous `delivery.barrier: refuse`. Sous Claude Code, une ligne `etape=geste` est ajoutée au journal de la barrière
 (`<dossier Git commun>/aic-barriere.journal`, sous TFVC `.ai/.barriere.journal`) quand l'agent s'apprête à lancer, dans le
