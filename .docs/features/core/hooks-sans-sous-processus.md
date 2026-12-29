@@ -50,10 +50,10 @@ doc:
     observability: false
 progress:
   phase: review
-  step: "report dans le modèle du correctif local de BOB V2 (changeset TFVC 40866), réduit et corrigé ; tests verts sous Bash 3.2 et 5.3"
+  step: "rappel des fiches : réponse rendue avant l'écriture du journal de pertinence ; tests verts sous Bash 3.2 et 5.3 sur macOS"
   blockers: []
-  resume_hint: "arbitrages du propriétaire (voir Décisions) ; mesure sous Git Bash chez un consommateur après copier update"
-  updated: 2026-12-27
+  resume_hint: "arbitrages du propriétaire (voir Décisions) ; test « grand maillage » à relire sous Windows sur GitHub, puis mesure sous Git Bash chez un consommateur après copier update"
+  updated: 2026-12-29
 ---
 
 # Hooks d'édition et index des fiches sous Git Bash, avec peu de programmes lancés
@@ -71,7 +71,7 @@ Moins de programmes lancés par appel de hook et en fin de tour, sur toutes les 
 ### Inclus
 
 - `_lib.sh` : outils `_aic_*_to` sans sous-processus (dossier d'un script, longueur en octets, lecture d'un fichier, horodatage, jeton d'état, chemin relatif au dépôt, lecture du payload en un seul `jq`), listes du schéma lues par un seul `jq` et à la demande dans les hooks, conversion des motifs `touches:` sans sous-shell, contrôle rapide de fraîcheur (Bash 5.1 et plus), marqueur de reconstruction qui porte le pid du constructeur.
-- `features-for-path.sh` : table des fiches lue une fois, longueurs et extraits lus en bash, chemin Windows, contrôle rapide de fraîcheur en mode hook, date de l'index réel dans le journal de pertinence.
+- `features-for-path.sh` : table des fiches lue une fois, longueurs et extraits lus en bash, chemin Windows, contrôle rapide de fraîcheur en mode hook, date de l'index réel dans le journal de pertinence, écrit en arrière-plan après la réponse.
 - `auto-worklog-log.sh`, `fiche-consolidation-nudge.sh` : en-tête et payload sans sous-processus superflu, chemin Windows.
 - `auto-worklog-flush.sh`, `auto-progress.sh` : la fin de tour ne reconstruit l'index que s'il est périmé (contrôle complet), toujours en synchrone.
 - `build-feature-index.sh` : `yq` par paquets bornés, paquet refusé coupé jusqu'à isoler la fiche fautive, valeurs passées à `jq` par fichier.
@@ -85,6 +85,7 @@ Moins de programmes lancés par appel de hook et en fin de tour, sur toutes les 
 - Sortie du hook identique à l'octet près à celle de v1.31.1 (mesuré sur 226 fiches réelles, Bash 3.2 et 5.3), plafond de 9 500 octets compris.
 - Index identique à l'octet près hors `generated_at` ; avertissements identiques.
 - Chaque outil garde un repli qui lance la commande d'avant quand Bash est trop ancien ou l'entrée inattendue.
+- Le hook n'attend jamais le journal de pertinence : la réponse part d'abord. Un journal perdu ou en retard ne change pas la réponse.
 - Un chemin POSIX reçu par un hook est traité comme avant ; seules les formes `C:\…`, `C:/…` et `\\serveur\…` sont rattachées au dépôt.
 
 ## Comportement attendu
@@ -106,9 +107,12 @@ Moins de programmes lancés par appel de hook et en fin de tour, sur toutes les 
 
 - 2026-12-27 — **Grand maillage : réduire les données lues par bash, sans plan sur disque.** Sur 745 fiches et 10 340 motifs, le hook prenait 3,8 à 10 s pour une limite de 3 s : `feature_lookup` cherchait chaque clé dans la table de toutes les fiches, et `path_matches_touch` tournait une fois par motif. Le `jq` qui lit l'index écarte maintenant les motifs sans joker qui ne couvrent pas le chemin (103 motifs restants sur 10 340), et la table ne contient plus que les fiches retenues et leurs dépendances. Candidats examinés (`.ai/rules/utility-reuse.md`) : `_compile_feature_matcher_plan` (compile tous les motifs, plus lent pour un seul chemin), plan précalculé sur disque écarté le 2026-12-16. Choix : **étendre** les fonctions existantes. Le plan sur disque reste écarté : il n'est plus nécessaire.
 - 2026-12-27 — **Bash 3.2** : `${texte//motif/}` est quadratique ; sur 100 Ko, compter les blocs de code prenait plus de 7 s. Le compte se fait ligne par ligne (`_ft_fences_even`), et les fins de ligne Windows passent par `tr`.
+- 2026-12-28 — **Répondre avant d'écrire le journal.** Constat : sous Windows, le cas « grand maillage » a échoué dans 6 des 11 passages GitHub où il s'est joué (3 s quatre fois, 5 s et 12 s), avec le même code du hook ; 17 des 36 programmes lancés par un appel servaient au journal. Candidat examiné : `_detach_background` (`_lib.sh`), non retenu : il lance un programme de plus et n'accepte qu'une commande, alors qu'un simple sous-shell suffit à un journal dont une ligne peut se perdre. Protection à laquelle on renonce : un arrêt du groupe de processus emporte ce journal, jamais la réponse. Limite de 3 s inchangée.
 
 ## Validation
 
+- Essai réel (2026-12-29, Claude Code sur macOS, dépôt jetable) : un fichier couvert et un fichier non couvert modifiés par l'outil Edit, une ligne `inject` écrite pour chacun. Un seul essai ; Windows non essayé.
+- Réponse avant le journal (2026-12-28, macOS, Bash 5.3) : sortie identique octet pour octet ; 19 programmes avant la réponse au lieu de 36 ; durée médiane de 675 à 560 ms sur le cas « grand maillage », neuf essais alternés. Le test remplace le journal par un script qui attend un feu vert : il échoue sur l'ancien hook. Le cas « 5 bis » mesure en millisecondes dès Bash 5 : `SECONDS` lisait parfois 3 pour 2,1 s réelles.
 - Grand maillage (2026-12-27, macOS) : 18 chemins sur 745 fiches réelles, sortie identique octet pour octet avant et après sous Bash 3.2 et 5.3 ; 0,3 à 0,8 s par appel. Le cas « 5 bis » du test (1 200 fiches, 18 000 motifs) prend 5 s avec l'ancien code et échoue ; le tri préalable est comparé à `path_matches_touch` sur 19 motifs et 9 chemins.
 - `tests/unit/test-hooks-sans-sous-processus.sh` (Bash 3.2 et 5.3) : outils contre les commandes remplacées, chemins Windows simulés, contrôle rapide de fraîcheur, marqueur au pid mort ou vivant, sortie et nombre de programmes du hook, fin de tour. Sur les scripts v1.31.1, quatre vérifications échouent : chemin Windows, date de l'index journalisée, nombre de programmes, reconstruction d'un index frais.
 - `tests/unit/test-build-feature-index-batch.sh` : fiche illisible et ligne `--- x` isolées sans repli global, paquets d'une seule fiche ; échoue sur v1.31.1.
@@ -120,6 +124,8 @@ Moins de programmes lancés par appel de hook et en fin de tour, sur toutes les 
 - La borne Bash 5.1 du contrôle rapide est prudente : seules les versions 3.2 (comparaison à la seconde) et 5.3 (sous la seconde) ont été mesurées.
 - Deux reprises simultanées d'un marqueur au pid mort peuvent encore lancer deux reconstructions (fenêtre étroite, déjà présente avant).
 
+- Gain de la réponse avant le journal non mesuré sous Windows ; les passages à 5 et 12 s, sur une machine GitHub qui joue quatre tests à la fois, peuvent se reproduire. La survie du journal après la fin du hook n'y est pas vérifiée non plus.
+
 ## Cross-refs
 
 `core/aic-shell-detached-index-refresh`, `core/feature-index-cache`, `core/session-injection-dedup`, `workflow/auto-worklog`.
@@ -127,4 +133,5 @@ Moins de programmes lancés par appel de hook et en fin de tour, sur toutes les 
 ## Historique / décisions
 
 - 2026-12-16 : création ; report réduit et corrigé du changeset TFVC 40866 (BOB V2, 2026-12-14).
+- 2026-12-28 : réponse du rappel rendue avant l'écriture du journal de pertinence.
 - 2026-12-27 : rappel des fiches sous 1 s sur un grand maillage ; lecture de `tf status` sans programme par ligne (`_vcs.sh`).

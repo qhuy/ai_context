@@ -16,6 +16,8 @@ repo_root=$(pwd)
 
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/aic-hook-cap.XXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
+# Journal de pertinence coupé : écrit en arrière-plan, il croiserait le nettoyage ci-dessus.
+export AI_CONTEXT_RELEVANCE_DISABLED=1
 
 mkdir -p "$tmp/.ai/scripts" "$tmp/.docs/features/quality"
 cp "$repo_root/.ai/scripts/_lib.sh" "$tmp/.ai/scripts/_lib.sh"

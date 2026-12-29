@@ -44,3 +44,18 @@
 ## 2026-12-27 — Windows (core/aic-shell-windows-arguments)
 
 - test adapté à Git Bash, mêmes vérifications ailleurs : `test-hooks-sans-sous-processus.sh`.
+
+## 2026-12-28 — réponse avant le journal
+
+- Constat : test « grand maillage » rouge sous Windows sur GitHub, 6 fois sur 11, avec le même code du hook. Un même contenu a donné un vert puis un rouge.
+- `features-for-path.sh` (et modèle) : le journal de pertinence part en arrière-plan après la réponse, aussi quand aucune fiche ne couvre le fichier.
+- Tests : réponse rendue pendant que le journal attend (rouge sur l'ancien script) ; durée en millisecondes dès Bash 5 ; les tests qui lisent le journal attendent sa fin ; journal coupé dans les tests `session-dedup` et `hook-output-cap`, dont il croiserait le nettoyage.
+- Joué sur macOS : 7 tests concernés, dont celui du hook sous Bash 3.2 et 5.3. Non joué : Windows, Linux, suite complète.
+
+## 2026-12-29 — réserves de la relecture
+
+- Relecture par un second Claude en contexte neuf (Codex refusait le modèle demandé) : accord avec deux réserves mineures.
+- Survie du journal dans l'outil réel : essai fait avec Claude Code dans un dépôt jetable, une ligne `inject` pour chacun des deux fichiers modifiés.
+- Date de l'index lue après la réponse : limite écrite dans le commentaire voisin, comportement inchangé.
+- Relecture par Codex (`gpt-6-astra`) : accord avec une réserve, preuve `review/2026-12-29-d904ef62.md`. Un journal écrit après le bilan de fin de tour est compté au tour suivant : la fiche passe pour rappelée sans avoir servi. Rejoué et confirmé avec `context-relevance-log.sh`.
+- Portée mesurée : le classement ne pénalise une fiche qu'après trois cas de ce type sans un seul usage bien noté sur les 50 derniers bilans. Sur les journaux locaux (macOS), 10 tours sur 315 finissent moins de 3 s après le dernier rappel. Limite non corrigée ici ; piste : transmettre au journal l'heure de la réponse.

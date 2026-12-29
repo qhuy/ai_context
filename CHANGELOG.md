@@ -9,6 +9,12 @@
   des hooks, le journal ou le registre de la barrière, une ligne est ajoutée au journal de la barrière. Rien n'est refusé ni
   affiché. Ce n'est pas une protection de sécurité : voir ce qui n'est pas vu dans [MIGRATION.md](MIGRATION.md).
 
+### Corrigé
+
+- **Rappel des fiches avant une modification** (`core/hooks-sans-sous-processus`) : la réponse part avant l'écriture du journal de
+  pertinence, qui lançait près de la moitié des programmes. Le rappel est plus rapide et son texte ne change pas. Si le rappel
+  est interrompu, une ligne du journal peut manquer. **Gain non mesuré sous Windows.**
+
 ## [3.1.0] — 2026-12-28
 
 > **MINOR.** L'agent lit moins de texte avant d'agir et essaie ses changements pour de vrai. Aucun contrôle bloquant n'est retiré, aucun

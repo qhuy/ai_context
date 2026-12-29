@@ -685,7 +685,8 @@ log_inject_event() {
       fi
     fi
 
-    # Date de l'index réel : index_file désigne ici sa copie temporaire.
+    # Date de l'index réel : index_file désigne ici sa copie temporaire. Lue après la
+    # réponse : un index reconstruit entre-temps donne une date plus récente.
     index_mtime=$(stat -c %Y "$index_file_live" 2>/dev/null || stat -f %m "$index_file_live" 2>/dev/null || echo "")
     # Finding 3 Codex : truncated reflète l'état réel APRÈS load_feature_context.
     truncated_str="false"
@@ -714,12 +715,18 @@ cleanup_stderr_tmp() {
   [[ -n "${stderr_tmp:-}" && -f "$stderr_tmp" ]] && rm -f "$stderr_tmp" 2>/dev/null || true
 }
 
+# Le journal lance presque autant de programmes que la réponse : il s'écrit après
+# elle, sans que le hook l'attende. Les trois flux sont redirigés, sinon l'appelant
+# attendrait la fin du journal. Hook interrompu avant la fin : au pire une ligne perdue.
+log_inject_event_after_reply() {
+  ( log_inject_event; cleanup_stderr_tmp ) </dev/null >/dev/null 2>&1 &
+}
+
 # ─── Output ───
 if [[ "$mode" == "hook" ]]; then
   if [[ -z "$matches" ]]; then
     # Logge inject vide pour signaler touched_not_injected (Q2 Codex acté).
-    log_inject_event
-    cleanup_stderr_tmp
+    log_inject_event_after_reply
     exit 0
   fi
   ctx=$'⚠️  Features concernées par ce fichier — relis-les AVANT d\'écrire, trace au worklog APRÈS (fiche `done` : Historique) :\n'"$matches"
@@ -731,9 +738,6 @@ if [[ "$mode" == "hook" ]]; then
   [[ "$hook_room" -gt 0 ]] || hook_room=0
   [[ "$feature_doc_max_chars" -le "$hook_room" ]] || feature_doc_max_chars="$hook_room"
   load_feature_context
-  # Finding 3 Codex : log inject APRÈS load_feature_context (truncated à jour).
-  log_inject_event
-  cleanup_stderr_tmp
   if [[ -n "$feature_context" ]]; then
     ctx+="$feature_context"
   fi
@@ -743,6 +747,8 @@ if [[ "$mode" == "hook" ]]; then
       additionalContext: $c
     }
   }'
+  # Finding 3 Codex : log inject APRÈS load_feature_context (truncated à jour).
+  log_inject_event_after_reply
 else
   if [[ -z "$matches" ]]; then
     cleanup_stderr_tmp

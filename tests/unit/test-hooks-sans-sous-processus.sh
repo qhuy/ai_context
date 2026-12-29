@@ -14,6 +14,7 @@
 #   4. un marqueur de reconstruction au pid mort est repris, un vivant est gardé ;
 #   5. le hook features-for-path : même sortie, fiche trouvée pour un chemin
 #      Windows, feature_index_mtime de l'index réel, peu de programmes lancés ;
+#      et réponse rendue sans attendre le journal de pertinence ;
 #   5 bis. le même hook sous sa limite de 3 s avec 1 200 fiches et 18 000 motifs ;
 #   6. la fin de tour ne reconstruit plus un index frais, et reconstruit un périmé.
 # Le comportement réel sous Windows n'est pas testé ici : un dossier nommé `C:`
@@ -191,14 +192,32 @@ fi
 payload() { printf '{"session_id":"s","tool_name":"Edit","tool_input":{"file_path":"%s"}}' "$1"; }
 # Index daté du passé : sa copie temporaire, elle, porte la date du jour.
 touch -t 202001010000 .ai/.feature-index.json
-out_posix="$(payload "$r/src/a.sh" | AI_CONTEXT_FEATURE_DOC_SESSION_DEDUP=0 bash .ai/scripts/features-for-path.sh)"
+# Le journal s'écrit après la réponse. `9>&1 >fichier | cat` rend la main quand il est écrit :
+# le journal garde le descripteur 9 ouvert jusqu'à sa fin.
+payload "$r/src/a.sh" | AI_CONTEXT_FEATURE_DOC_SESSION_DEDUP=0 bash .ai/scripts/features-for-path.sh 9>&1 >"$tmp/posix.json" | cat
+out_posix="$(cat "$tmp/posix.json")"
 printf '%s' "$out_posix" | jq -e '.hookSpecificOutput.additionalContext | contains("core/alpha") and contains("core/beta")' >/dev/null \
   || { printf '%s\n' "$out_posix" >&2; fail "hook : alpha et sa dépendance beta attendues"; }
-out_win="$(cd "$tmp" && payload "${win//\\/\\\\}\\\\src\\\\a.sh" | AI_CONTEXT_FEATURE_DOC_SESSION_DEDUP=0 bash "$r/.ai/scripts/features-for-path.sh")"
+(cd "$tmp" && payload "${win//\\/\\\\}\\\\src\\\\a.sh" | AI_CONTEXT_FEATURE_DOC_SESSION_DEDUP=0 bash "$r/.ai/scripts/features-for-path.sh" 9>&1 >"$tmp/win.json" | cat)
+out_win="$(cat "$tmp/win.json")"
 [[ "$out_win" == "$out_posix" ]] || fail "hook : chemin Windows non reconnu (sortie différente du chemin POSIX)"
 live_mtime="$(stat -c %Y .ai/.feature-index.json 2>/dev/null || stat -f %m .ai/.feature-index.json)"
 logged="$(jq -r 'select(.event == "inject") | .feature_index_mtime' .ai/.context-relevance.jsonl | tail -1)"
 [[ "$logged" == "$live_mtime" ]] || fail "feature_index_mtime '$logged' au lieu de '$live_mtime' (date de la copie temporaire)"
+# Réponse avant le journal : ici le journal attend un feu vert, donné une fois la réponse reçue.
+mv .ai/scripts/context-relevance-log.sh "$tmp/journal.sh"
+printf '#!/bin/bash\nfor ((i = 0; i < 200; i++)); do [[ ! -e "%s" ]] || { echo ok > "%s"; exit 0; }; sleep 0.1; done\necho delai > "%s"\n' \
+  "$tmp/feu-vert" "$tmp/journal-ecrit" "$tmp/journal-ecrit" > .ai/scripts/context-relevance-log.sh
+for f in src/a.sh src/sans-fiche.txt; do
+  rm -f "$tmp/feu-vert" "$tmp/journal-ecrit"
+  out="$(payload "$r/$f" | AI_CONTEXT_FEATURE_DOC_SESSION_DEDUP=0 bash .ai/scripts/features-for-path.sh)"
+  [[ ! -e "$tmp/journal-ecrit" ]] || fail "hook ($f) : la réponse attend le journal"
+  [[ "$f" != src/a.sh || "$out" == "$out_posix" ]] || fail "hook : réponse différente quand le journal tarde"
+  : > "$tmp/feu-vert"
+  for ((i = 0; i < 200; i++)); do [[ ! -s "$tmp/journal-ecrit" ]] || break; sleep 0.1; done
+  [[ "$(cat "$tmp/journal-ecrit" 2>/dev/null)" == ok ]] || fail "hook ($f) : journal jamais écrit après la réponse"
+done
+mv "$tmp/journal.sh" .ai/scripts/context-relevance-log.sh
 # Programmes lancés par un appel : cales qui notent chaque commande externe.
 mkdir -p "$tmp/cales"
 for c in jq awk sed grep find cksum cut date stat mktemp cp mv rm mkdir cat tr wc sort head dirname basename id xargs; do
@@ -207,7 +226,7 @@ for c in jq awk sed grep find cksum cut date stat mktemp cp mv rm mkdir cat tr w
   chmod +x "$tmp/cales/$c"
 done
 : > "$tmp/lances"
-payload "$r/src/a.sh" | PATH="$tmp/cales:$PATH" AI_CONTEXT_FEATURE_DOC_SESSION_DEDUP=0 "$self_bash" .ai/scripts/features-for-path.sh >/dev/null
+payload "$r/src/a.sh" | PATH="$tmp/cales:$PATH" AI_CONTEXT_FEATURE_DOC_SESSION_DEDUP=0 "$self_bash" .ai/scripts/features-for-path.sh 9>&1 >/dev/null | cat
 n="$(wc -l < "$tmp/lances" | tr -d ' ')"; n_jq="$(grep -c '^jq$' "$tmp/lances" || true)"
 # v1.31.1 : 126 programmes dont 31 jq sur un maillage réel de 226 fiches (mesuré
 # le 2026-12-16) ; ici, deux fiches. Plafonds larges : ils protègent l'ordre de
@@ -238,17 +257,26 @@ max=40; [[ "$recent_bash" -eq 1 ]] || max=60
   jq --arg d "$d" '. + {mesh_digest: $d}' .ai/.feature-index.json > i && mv i .ai/.feature-index.json
   touch .ai/.feature-index.checked
   # Trois essais, le meilleur compte : un poste chargé ne doit pas faire échouer le test.
-  best=99
+  # En millisecondes dès Bash 5 : `SECONDS` compte des secondes entières et peut lire 3 pour 2,1 s.
+  now_ms() { if [[ -n "${EPOCHREALTIME:-}" ]]; then ms=$((${EPOCHREALTIME/[^0-9]/} / 1000)); else ms=$((SECONDS * 1000)); fi; }
+  best=99999
   for n in 1 2 3; do
-    SECONDS=0
+    now_ms; began=$ms
     out="$(payload "$g/src/cible.cs" | AI_CONTEXT_FEATURE_DOC_SESSION_DEDUP=0 "$self_bash" .ai/scripts/features-for-path.sh)"
-    [[ "$SECONDS" -ge "$best" ]] || best="$SECONDS"
-    [[ "$best" -ge 3 ]] || break
+    now_ms; took=$((ms - began))
+    [[ "$took" -ge "$best" ]] || best="$took"
+    [[ "$best" -ge 3000 ]] || break
+  done
+  # Journaux partis en arrière-plan : attendus ici, le nettoyage du test ne doit pas les croiser.
+  for ((i = 0; i < 300; i++)); do
+    [[ ! -f .ai/.context-relevance.jsonl || "$(grep -c '"event":"inject"' .ai/.context-relevance.jsonl)" -lt "$n" ]] || break
+    sleep 0.1
   done
   for k in core/f1 core/f1200 core/f2 core/f6 Décision-repère; do
     [[ "$out" == *"$k"* ]] || fail "grand maillage : $k absent de la sortie"
   done
-  [[ "$best" -lt 3 ]] || fail "grand maillage : $best s au mieux, pour un hook limité à 3 s"
+  [[ -z "${EPOCHREALTIME:-}" ]] || echo "grand maillage : $best ms au mieux, pour un hook limité à 3000 ms"
+  [[ "$best" -lt 3000 ]] || fail "grand maillage : $best ms au mieux, pour un hook limité à 3000 ms"
 ) || exit 1
 
 # Fins de ligne Windows : même texte utile que la même fiche en fins de ligne Unix.
