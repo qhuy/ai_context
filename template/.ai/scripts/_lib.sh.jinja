@@ -2382,9 +2382,9 @@ debate_review_candidates() {
   fi
   case "$level" in
     trivial)
-      printf '%s\n' 'codex|gpt-5.4-mini|low' 'claude|sonnet|low' ;;
+      printf '%s\n' 'codex|gpt-5.6-luna|low' 'claude|sonnet|low' ;;
     standard)
-      printf '%s\n' 'codex|gpt-5.6-sol|medium' 'claude|sonnet|medium' ;;
+      printf '%s\n' 'codex|gpt-6-astra|medium' 'claude|sonnet|medium' ;;
     risky)
       printf '%s\n' 'claude|opus|high' 'codex|gpt-6-astra|high' ;;
   esac

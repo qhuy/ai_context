@@ -579,3 +579,27 @@ La gate (et son gabarit) dit désormais que `aic-ship` applique les mêmes Phase
 ## 2026-12-28 — déléguer et livrer plus court
 
 - (porteur `workflow/subagent-contract`) dev-annexe.md renvoie à `subagent-lots.md` ; le test du contrat y cherche les mêmes phrases.
+
+## 2026-12-29 — noms de modèle par défaut des relectures
+
+- Mesure avant, lecture seule : `codex exec` d'un mot avec chaque nom (Codex 0.154.0, compte ChatGPT). Refusés,
+  « not supported when using Codex with a ChatGPT account » : `gpt-5.4-mini`, `gpt-5.5`, `gpt-5.6-sol`, et le modèle par
+  défaut du poste de mesure. Acceptés : `gpt-6-astra`, `gpt-5.6-luna`.
+- Effet, relecture réelle en dépôt jetable, niveau `standard`, sans `--model` : `gpt-5.6-sol` refusé, relance sur le défaut
+  de la CLI refusée, puis Claude : `ADVERSE_REVIEW: ok reviewer=claude crossed=no`, code 0, 73 s ; en-tête avec `model_note`
+  et `review_note`. Le niveau `trivial` suit le même chemin, le niveau `risky` non (`gpt-6-astra`).
+- Correctif : deux noms dans `debate_review_candidates` (`_lib.sh` et sa copie), la table de `dev.md` et sa copie,
+  `test-debate-config.sh` (les deux contrôles des défauts), le réglage `.ai/project/config.yml` d'ai_context.
+  `gpt-6-astra` au niveau `standard` : seul modèle dont la qualité en relecture est connue ; plus cher que l'ancien.
+  Non mesuré : la qualité d'une relecture par `gpt-5.6-luna`.
+- Essai après, mêmes dépôts jetables : niveau `standard`, `reviewer=codex crossed=yes`, `gpt-6-astra`/`medium`, 22 s ;
+  niveau `trivial`, `reviewer=codex crossed=yes`, `gpt-5.6-luna`/`low`, 24 s. Registre des relectures du poste inchangé.
+- Laissés tels quels : les noms qui servent d'exemple dans des tests (`test-aic-dev-probe.sh`, `test-debate-config.sh`
+  hors défauts, `test-knowledge-reference-review.sh`) ; la table de coût de `.ai/agent/response-style.md`, déclaration du
+  mainteneur.
+- HANDOFF — from_scope: workflow (`workflow/aic-dev-skill`) ; to_scope: core (`core/aic-review-adverse-ai`,
+  `core/feature-index-cache`, `core/dogfood-runtime-sync`) ; status: lignes d'historique écrites dans le même
+  changement ; pending: aucun.
+- Relecture croisée (Codex, `gpt-6-astra`, effort `high`, niveau exigé `risky`) : `review/2026-12-29-e845f4ff.md`, `go avec
+  réserves`, aucun constat sur les fichiers. Réserves du relecteur : il n'a rejoué ni les tests ni les essais réels (lecture
+  seule), et la qualité d'une relecture par `gpt-5.6-luna` reste non mesurée.

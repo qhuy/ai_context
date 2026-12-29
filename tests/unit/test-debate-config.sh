@@ -186,10 +186,10 @@ check "max_iterations : le projet prime sur la config de base" "10" \
   "$(. "$source_root/.ai/scripts/_lib.sh"; debate_max_iterations "$tmp/iterations-proj")"
 
 check "candidats standard par défaut, tous fournisseurs ordonnés" \
-  $'codex|gpt-5.6-sol|medium\nclaude|sonnet|medium' \
+  $'codex|gpt-6-astra|medium\nclaude|sonnet|medium' \
   "$(. "$source_root/.ai/scripts/_lib.sh"; debate_review_candidates standard "$tmp/turns")"
 check "candidats trivial par défaut : Claude au plancher Sonnet" \
-  $'codex|gpt-5.4-mini|low\nclaude|sonnet|low' \
+  $'codex|gpt-5.6-luna|low\nclaude|sonnet|low' \
   "$(. "$source_root/.ai/scripts/_lib.sh"; debate_review_candidates trivial "$tmp/turns")"
 # Plancher Claude : Sonnet 5 (.ai/agent/response-style.md, « Échelle de coût des modèles ») ;
 # aucun candidat par défaut, à aucun niveau, ne descend sous ce barreau.
