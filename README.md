@@ -392,6 +392,7 @@ Guide complet : [docs/upgrading.md](docs/upgrading.md).
 | `AI_CONTEXT_DEBUG=1` | logs debug des hooks |
 | `AI_CONTEXT_SHOW_ALL_STATUS=1` | inclut `done`, `deprecated`, `archived` dans le reminder |
 | `AI_CONTEXT_FOCUS=<scope>` | réduit l'inventaire au scope + voisins 1-hop |
+| `AI_CONTEXT_JOBS=<1 à 64>` | nombre de parts des contrôles lancées ensemble (défaut : nombre de processeurs, 8 au plus) |
 | `AI_CONTEXT_DOCS_ROOT=<dir>` | override du dossier de docs métier |
 | `AIC_DOC_GATE=off` | échappatoire tracée du gate Stop de fraîcheur (WIP explicite) |
 | `AI_CONTEXT_REVIEW_REGISTRY=<fichier>` | remplace le registre des relectures du poste (défaut `~/.local/state/ai-context/relectures.registre`) |
