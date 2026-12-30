@@ -2,10 +2,11 @@
 
 ## [Unreleased]
 
-## [3.2.1] — 2026-12-29
+## [3.2.1] — 2026-12-30
 
 > **PATCH.** Les relectures de niveau bas et moyen sont de nouveau faites par Codex : les deux modèles demandés par défaut sont
 > refusés avec un compte ChatGPT. Aucun réglage à changer, sauf dans un projet qui fixe lui-même ses modèles de relecture.
+> Les codes de départ React et Expo passent de nouveau leur contrôle des failles connues.
 
 ### Corrigé
 
@@ -14,6 +15,12 @@
   `ok`, code 0, `crossed=no`. Les défauts deviennent `codex|gpt-5.6-luna|low` et `codex|gpt-6-astra|medium`. Un projet qui règle
   lui-même `debate.review_trivial` ou `debate.review_standard` garde ses noms : les vérifier. **Un nom écrit en dur périme au
   prochain refus : lire `crossed=` dans la première ligne de chaque relecture.**
+- **Codes de départ React et Expo sans faille connue** (`core/starter-react-web`, `core/starter-expo-app`) : deux avis de
+  sécurité publiés dans la nuit du 29 au 30 décembre faisaient échouer `make audit`, donc `make check`, dès la génération :
+  `minimatch` 11.0.0 à 11.0.24 (GHSA-p9q2-3w37-w9wr) et, côté Expo, `ua-parser-js` jusqu'à 1.0.41 (GHSA-xmcr-vgrj-vxj8).
+  `minimatch` passe en 11.0.31 et `ua-parser-js` en 1.0.42. Rien à faire pour un projet déjà généré, sauf s'il garde ces
+  versions : avec React, `npm audit fix` suffit ; avec Expo, relever d'abord `overrides.minimatch` à 11.0.31 dans
+  `package.json`, puis `npm install` et `npm update minimatch ua-parser-js`.
 
 ## [3.2.0] — 2026-12-29
 
