@@ -611,8 +611,3 @@ illisibles en UTF-8, à l'identique avec l'ancien lecteur (séparateur `[-–]` 
 - Relectures croisées (Codex, `gpt-6-astra`, effort `high`, niveau exigé `risky`) : `review/2026-12-29-73613a07.md`,
   `go avec réserves` (la réserve ci-dessus, corrigée) ; puis `review/2026-12-29-2d4d23f9.md`, `go`, aucun nouveau
   constat. Une seule ronde de correction.
-
-## 2026-12-29 09:32 — auto
-- Fichiers modifiés :
-  - .ai/scripts/tfvc-checkin-guard.sh
-  - template/.ai/scripts/tfvc-checkin-guard.sh.jinja
